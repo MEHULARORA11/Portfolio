@@ -32,7 +32,9 @@ const instrument = Instrument_Serif({
 const SITE_URL = "https://www.mehularora.dev";
 const description = `${PROFILE_ROLE} specializing in AI agents, real-time systems, and modern web applications.`;
 
-const OG_VERSION = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "2";
+const OG_VERSION = (
+  process.env.RENDER_GIT_COMMIT ?? process.env.VERCEL_GIT_COMMIT_SHA
+)?.slice(0, 12) ?? "local";
 const ogImage = {
   url: `/og?v=${OG_VERSION}`,
   width: 1200,

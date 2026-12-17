@@ -7,11 +7,11 @@ export const dynamic = "force-static";
 
 const size = { width: 1200, height: 630 };
 
-const pfpPromise = readFile(join(process.cwd(), "public/pfp.png"));
+const pfpPromise = readFile(join(process.cwd(), "public/pfp.jpg"));
 
 export async function GET() {
   const pfpBuffer = await pfpPromise;
-  const pfpSrc = `data:image/png;base64,${pfpBuffer.toString("base64")}`;
+  const pfpSrc = `data:image/jpeg;base64,${pfpBuffer.toString("base64")}`;
 
   return new ImageResponse(
     (

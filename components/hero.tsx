@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import profilePhoto from "@/public/pfp.jpg";
 import { useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, FileText } from "lucide-react";
@@ -38,7 +39,7 @@ function Portrait() {
       </svg>
       <div className="relative size-3/4 overflow-hidden rounded-full bg-season-accent shadow-[0_0_90px_color-mix(in_srgb,var(--season-accent)_20%,transparent)]">
         <Image
-          src="/light.jpg"
+          src={profilePhoto}
           alt="Mehul Arora"
           fill
           sizes="(min-width: 1024px) 192px, (min-width: 768px) 156px, 72px"
