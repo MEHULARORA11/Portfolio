@@ -1,0 +1,38 @@
+.line {
+  display: block;
+  width: max-content;
+  white-space: pre;
+  clip-path: inset(0 100% 0 0);
+  animation-name: type-line;
+  animation-fill-mode: forwards;
+}
+
+.line:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.6ch;
+  height: 1em;
+  margin-left: 0.2ch;
+  vertical-align: -0.15em;
+  background: #86efac;
+  animation: cursor-blink 0.8s step-end infinite;
+}
+
+@keyframes type-line {
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cursor-blink {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    clip-path: none;
+    animation: none;
+  }
+
+  .line:last-child::after {
+    animation: none;
+  }
+}

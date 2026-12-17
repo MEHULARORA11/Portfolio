@@ -2,7 +2,7 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
-import { WorkspaceIllustration } from "@/components/ui/workspace-illustration";
+import { AboutTerminal } from "@/components/ui/about-terminal";
 import { projects } from "@/lib/data";
 
 function ProjectLink({ name }: { name: string }) {
@@ -55,7 +55,7 @@ export function About() {
         </div>
       </FadeIn>
       <FadeIn delay={100} yOffset={12} className="mx-auto w-full max-w-[29rem] md:max-w-none">
-        <WorkspaceIllustration />
+        <AboutTerminal />
       </FadeIn>
     </section>
   );
