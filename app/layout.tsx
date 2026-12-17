@@ -32,6 +32,15 @@ const instrument = Instrument_Serif({
 const SITE_URL = "https://www.mehularora.dev";
 const description = `${PROFILE_ROLE} specializing in AI agents, real-time systems, and modern web applications.`;
 
+const OG_VERSION = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? "2";
+const ogImage = {
+  url: `/og?v=${OG_VERSION}`,
+  width: 1200,
+  height: 630,
+  alt: PROFILE_TITLE,
+  type: "image/png",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: PROFILE_TITLE,
@@ -54,29 +63,14 @@ export const metadata: Metadata = {
     siteName: "Mehul Arora",
     type: "website",
     locale: "en_US",
-    images: [
-      {
-        url: "/opengraph-image",
-        width: 1200,
-        height: 630,
-        alt: PROFILE_TITLE,
-        type: "image/png",
-      },
-    ],
+    images: [ogImage],
   },
   twitter: {
     card: "summary_large_image",
     title: PROFILE_TITLE,
     description,
     creator: "@MehulArora121",
-    images: [
-      {
-        url: "/twitter-image",
-        width: 1200,
-        height: 630,
-        alt: PROFILE_TITLE,
-      },
-    ],
+    images: [ogImage],
   },
 };
 

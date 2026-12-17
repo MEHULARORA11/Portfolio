@@ -1,18 +1,15 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PROFILE_ROLE, PROFILE_TITLE } from "@/lib/profile";
+import { PROFILE_ROLE } from "@/lib/profile";
 
-export const alt = PROFILE_TITLE;
-export const size = {
-  width: 1200,
-  height: 630,
-};
-export const contentType = "image/png";
+export const dynamic = "force-static";
+
+const size = { width: 1200, height: 630 };
 
 const pfpPromise = readFile(join(process.cwd(), "public/pfp.png"));
 
-export default async function Image() {
+export async function GET() {
   const pfpBuffer = await pfpPromise;
   const pfpSrc = `data:image/png;base64,${pfpBuffer.toString("base64")}`;
 
