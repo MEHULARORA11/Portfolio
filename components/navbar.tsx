@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useTheme } from "next-themes";
-import { useEffect, useState, useCallback } from "react";
+import { useRef, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import { Moon, Sun, Menu, X } from "lucide-react";
-import { motion, useScroll, useMotionValueEvent, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
+import { NAV_ROLE, PROFILE_NAME, PROFILE_TITLE } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { useActiveSection } from "@/hooks/use-active-section";
-
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 
 const navLinks = [
@@ -19,156 +21,158 @@ const navLinks = [
   { label: "Certificates", href: "#certificates" },
   { label: "Contact", href: "#contact" },
 ];
+const sectionIds = navLinks.map(({ href }) => href.slice(1));
 
 export function Navbar() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const { scrollY } = useScroll();
-  const [isScrolled, setIsScrolled] = useState(false);
+  const requestedTheme = useRef<"dark" | "light" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const activeSection = useActiveSection(sectionIds);
 
-  const activeSection = useActiveSection(["home", "about", "skills", "projects", "videos", "certificates", "contact"]);
+  const toggleTheme = async (event: MouseEvent<HTMLButtonElement>) => {
+    const pending = requestedTheme.current;
+    const next = (pending ?? resolvedTheme) === "dark" ? "light" : "dark";
+    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTheme(next);
+      return;
+    }
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    setIsScrolled(latest > 20);
-  });
+    // Coalesce repeat clicks instead of cutting an in-flight reveal short.
+    requestedTheme.current = next;
+    if (pending) return;
 
-  const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === "dark" ? "light" : "dark");
-  }, [resolvedTheme, setTheme]);
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    const root = document.documentElement;
+    const origin = `${left + width / 2}px ${top + height / 2}px`;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+    try {
+      let applied = resolvedTheme;
+      while (applied !== requestedTheme.current) {
+        const target = requestedTheme.current;
+        await document.startViewTransition(() => {
+          root.style.setProperty("--theme-origin", origin);
+          root.dataset.themeSwitch = "";
+          // Commit the new colors behind the snapshot before the reveal begins.
+          flushSync(() => setTheme(target));
+        }).finished;
+        delete root.dataset.themeSwitch;
+        applied = target;
+      }
+    } finally {
+      requestedTheme.current = null;
+      delete root.dataset.themeSwitch;
+      root.style.removeProperty("--theme-origin");
+    }
+  };
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
     setMobileMenuOpen(false);
-    const id = href.replace("#", "");
-    const element = document.getElementById(id);
+    const element = document.getElementById(href.slice(1));
     if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
+      element.scrollIntoView();
       window.history.pushState(null, "", href);
     }
   };
 
   return (
-    <>
-      {/* Desktop Spotlight Navbar */}
-      <div className="fixed top-0 left-0 right-0 z-50 pointer-events-auto hidden md:flex justify-center mt-6">
-        <SpotlightNavbar items={navLinks} />
-        
-        {/* Desktop Theme Toggle Floating */}
-        <div className="absolute right-6 top-1/2 -translate-y-1/2">
-          {mounted && (
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle theme"
-              title="Toggle theme (press D)"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border/50 bg-background/50 text-muted-foreground transition-all duration-200 hover:text-foreground hover:border-season-accent/50 hover:bg-muted active:scale-95 backdrop-blur-sm"
-            >
-              {resolvedTheme === "dark" ? <Sun size={18} strokeWidth={2} /> : <Moon size={18} strokeWidth={2} />}
-            </button>
-          )}
+    <header
+      className="fixed inset-x-0 top-0 z-50 border-b border-border/75 bg-background/90 backdrop-blur-xl"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setMobileMenuOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && mobileMenuOpen) {
+          setMobileMenuOpen(false);
+          document.getElementById("menu-toggle")?.focus();
+        }
+      }}
+    >
+      <div className="page-width flex h-16 items-center justify-between md:h-18">
+        <Link
+          href="/"
+          aria-label={`${PROFILE_TITLE} — Home`}
+          className="inline-flex h-11 shrink-0 items-center gap-2.5 rounded-md"
+          onClick={(e) => {
+            if (window.location.pathname === "/") {
+              e.preventDefault();
+              window.scrollTo({ top: 0 });
+              window.history.pushState(null, "", "/");
+              setMobileMenuOpen(false);
+            }
+          }}
+        >
+          <Image src="/icon.svg" width={36} height={36} alt="" loading="eager" unoptimized />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[0.9375rem] leading-5 font-semibold tracking-tight">
+              {PROFILE_NAME}<span className="text-season-ink">.</span>
+            </span>
+            <span className="text-xs leading-4 text-muted-foreground">{NAV_ROLE}</span>
+          </span>
+        </Link>
+
+        <SpotlightNavbar items={navLinks} className="hidden md:flex" />
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            title="Toggle theme"
+            className="theme-toggle inline-flex size-10 items-center justify-center rounded-full text-foreground hover:bg-muted motion-safe:transition-transform motion-safe:active:scale-90 md:border md:border-border"
+          >
+            <Sun size={18} className="hidden dark:block" />
+            <Moon size={18} className="dark:hidden" />
+          </button>
+          <button
+            type="button"
+            id="menu-toggle"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="-mr-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-muted md:hidden"
+          >
+            {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile Navbar */}
-      <motion.header
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className={cn(
-          "fixed inset-x-0 top-0 z-50 flex h-16 w-full items-center transition-all duration-300 md:hidden",
-          isScrolled || mobileMenuOpen
-            ? "border-b border-border/40 bg-background/90 backdrop-blur-md shadow-sm"
-            : "bg-transparent"
-        )}
-      >
-        <nav className="mx-auto flex w-full max-w-4xl items-center justify-between px-6">
-          <Link
-            href="/"
-            onClick={(e) => {
-              if (window.location.pathname === "/") {
-                e.preventDefault();
-                window.scrollTo({ top: 0, behavior: "smooth" });
-                window.history.pushState(null, "", "/");
-                setMobileMenuOpen(false);
-              }
-            }}
-            className="group flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground transition-colors"
-          >
-            <div className="flex size-7 items-center justify-center rounded-md bg-foreground text-background font-bold font-mono ring-1 ring-season-accent/50 transition-transform group-hover:scale-105">
-              M
-            </div>
-            <span>Mehul Arora</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border/50 bg-background/50 text-muted-foreground transition-all duration-200 hover:text-foreground hover:bg-muted active:scale-95 backdrop-blur-sm"
-            >
-              {mobileMenuOpen ? <X size={16} strokeWidth={2} /> : <Menu size={16} strokeWidth={2} />}
-            </button>
-          </div>
-        </nav>
-      </motion.header>
-
-      {/* Mobile Menu Overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
+          <motion.nav
+            id="mobile-menu"
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-x-0 top-16 z-40 border-b border-border/40 bg-background/95 backdrop-blur-md shadow-lg md:hidden"
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-border bg-background py-3 shadow-lg md:hidden"
           >
-            <div className="flex flex-col p-4">
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={(e) => handleNavClick(e, link.href)}
-                  className={cn(
-                    "flex items-center px-4 py-3 text-sm font-medium transition-colors duration-200 rounded-md hover:bg-muted",
-                    activeSection === link.href.replace("#", "") 
-                      ? "text-foreground bg-muted/50 border-l-2 border-season-accent" 
-                      : "text-muted-foreground"
-                  )}
-                >
-                  {link.label}
-                </a>
-              ))}
-              
-              <div className="h-px w-full bg-border/50 my-2" />
-              
-              {mounted && (
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors duration-200 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground"
-                >
-                  {resolvedTheme === "dark" ? (
-                    <>
-                      <Sun size={16} strokeWidth={2} />
-                      <span>Switch to Light Mode</span>
-                    </>
-                  ) : (
-                    <>
-                      <Moon size={16} strokeWidth={2} />
-                      <span>Switch to Dark Mode</span>
-                    </>
-                  )}
-                </button>
-              )}
+            <div className="page-width">
+              {navLinks.map((link) => {
+                const active = activeSection === link.href.slice(1);
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={(e) => handleNavClick(e, link.href)}
+                    aria-current={active ? "location" : undefined}
+                    className={cn(
+                      "flex items-center rounded-lg px-4 py-3 text-base font-medium hover:bg-muted",
+                      active ? "bg-muted text-season-ink" : "text-muted-foreground"
+                    )}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
             </div>
-          </motion.div>
+          </motion.nav>
         )}
       </AnimatePresence>
-    </>
+    </header>
   );
 }

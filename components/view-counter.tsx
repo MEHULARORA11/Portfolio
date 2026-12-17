@@ -28,18 +28,10 @@ export function ViewCounter() {
     staleTime: 30 * 1000, // refetch every 30 seconds // by this we can set custum stale time , so it will ignore the one from query provider .
   });
 
-  const displayViews = loading ? "..." : (views !== undefined ? views : 1).toLocaleString();
-
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/50 border border-border/50 backdrop-blur-md shadow-sm">
-      <div className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-      </div>
-      <Eye className="w-3.5 h-3.5 text-muted-foreground" />
-      <span className="text-xs font-mono font-medium text-foreground tabular-nums">
-        {displayViews}
-      </span>
-    </div>
+    <span className="inline-flex items-center gap-1.5 tabular-nums">
+      <Eye className="size-4" />
+      {loading ? "…" : views?.toLocaleString() ?? "—"} views
+    </span>
   );
 }

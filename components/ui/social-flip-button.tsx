@@ -100,7 +100,7 @@ function SocialIconButton({ item }: { item: SocialItem }) {
     >
       {/* Tooltip */}
       <div
-        className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1 text-[11px] font-medium text-background opacity-0 group-hover:opacity-100 transition-opacity duration-150 pointer-events-none select-none shadow-md"
+        className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2.5 py-1 text-[11px] font-medium text-background opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150 pointer-events-none select-none shadow-md"
         aria-hidden="true"
       >
         {item.label}
@@ -111,10 +111,10 @@ function SocialIconButton({ item }: { item: SocialItem }) {
         {...(props as React.HTMLAttributes<HTMLElement>)}
         aria-label={item.label}
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl",
-          "border border-border/60 bg-muted/60 text-muted-foreground",
-          "hover:border-transparent hover:text-white",
-          "transition-all duration-200 backdrop-blur-sm"
+          "flex size-9 items-center justify-center rounded-full min-[360px]:size-10 md:size-8 lg:size-10",
+          "text-muted-foreground",
+          "hover:text-white",
+          "transition-colors duration-200"
         )}
         style={{
           ["--hover-bg" as string]: item.color ?? "var(--foreground)",
@@ -141,7 +141,7 @@ export default function SocialFlipButton({
   className,
 }: SocialIconsProps) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+    <div className={cn("flex w-full max-w-[19rem] items-center justify-between", className)}>
       {items.map((item, i) => (
         <SocialIconButton key={i} item={item} />
       ))}

@@ -1,0 +1,66 @@
+.desk {
+  display: block;
+  width: 100%;
+  color: var(--season-ink);
+  --solid: color-mix(in srgb, currentColor 9%, var(--background));
+  --highlight: color-mix(in srgb, currentColor 24%, var(--background));
+  --shade: color-mix(in srgb, currentColor 5%, var(--background));
+  --shadow: color-mix(in srgb, currentColor 12%, transparent);
+  --glass: color-mix(in srgb, var(--season-accent) 18%, #0d131f);
+}
+
+.dots {
+  mask-image: radial-gradient(ellipse, black 35%, transparent 73%);
+  opacity: .35;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk[data-visible="false"] .line,
+  .desk[data-visible="false"] .cursor {
+    opacity: 0;
+  }
+
+  .desk[data-visible="true"] .line {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: type 240ms ease-out backwards;
+  }
+
+  .desk[data-visible="true"] .cursor {
+    animation: blink 800ms steps(2, jump-none) 1.3s 4 backwards;
+  }
+
+  .desk[data-visible="true"] .steam path {
+    animation: drift 2.2s ease-in-out 2;
+  }
+
+  .desk[data-visible="true"] .steam path + path {
+    animation-delay: .36s;
+  }
+
+  .desk[data-visible="true"] .stars use {
+    animation: twinkle 2s ease-in-out 2;
+  }
+
+  .desk[data-visible="true"] .stars use:nth-child(even) {
+    animation-delay: .6s;
+  }
+}
+
+@keyframes type {
+  from { transform: scaleX(0); }
+}
+
+@keyframes blink {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drift {
+  45% { transform: translate(2px, -9px); opacity: 0; }
+  46% { transform: translate(-1px, 4px); opacity: 0; }
+}
+
+@keyframes twinkle {
+  50% { opacity: .2; }
+}

@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { PROFILE_ROLE, PROFILE_TITLE } from "@/lib/profile";
 
-export const alt = "Mehul Arora — Full Stack Developer";
+export const alt = PROFILE_TITLE;
 export const size = {
   width: 1200,
   height: 630,
@@ -128,11 +129,11 @@ export default async function Image() {
                 fontSize: 22,
                 fontWeight: 600,
                 color: "#d9822b",
-                letterSpacing: "0.06em",
+                letterSpacing: "0.01em",
                 marginBottom: "14px",
               }}
             >
-              FULL STACK DEVELOPER
+              {PROFILE_ROLE}
             </div>
 
             <div

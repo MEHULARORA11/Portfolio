@@ -28,24 +28,13 @@ export function SpotlightNavbar({
     onItemClick,
     defaultActiveIndex = 0,
 }: SpotlightNavbarProps) {
-    const navRef = useRef<HTMLDivElement>(null);
+    const navRef = useRef<HTMLElement>(null);
     const [activeIndex, setActiveIndex] = useState(defaultActiveIndex);
     const [hoverX, setHoverX] = useState<number | null>(null);
-    const [isDark, setIsDark] = useState(false);
 
     // Refs for the "light" positions so we can animate them imperatively
     const spotlightX = useRef(0);
     const ambienceX = useRef(0);
-
-    useEffect(() => {
-        const checkTheme = () => {
-            setIsDark(document.documentElement.classList.contains('dark'));
-        };
-        checkTheme();
-        const observer = new MutationObserver(checkTheme);
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-        return () => observer.disconnect();
-    }, []);
 
     useEffect(() => {
         if (!navRef.current) return;
@@ -96,7 +85,9 @@ export function SpotlightNavbar({
         const nav = navRef.current;
         const activeItem = nav.querySelector(`[data-index="${activeIndex}"]`);
 
-        if (activeItem) {
+        if (!activeItem) return;
+
+        const positionIndicator = () => {
             const navRect = nav.getBoundingClientRect();
             const itemRect = activeItem.getBoundingClientRect();
             const targetX = itemRect.left - navRect.left + itemRect.width / 2;
@@ -110,7 +101,12 @@ export function SpotlightNavbar({
                     nav.style.setProperty("--ambience-x", `${v}px`);
                 },
             });
-        }
+        };
+
+        // Font loading and the mobile/desktop breakpoint both affect link positions.
+        const observer = new ResizeObserver(positionIndicator);
+        observer.observe(nav);
+        return () => observer.disconnect();
     }, [activeIndex]);
 
     // Handle intersection observer to update active index on scroll
@@ -150,7 +146,7 @@ export function SpotlightNavbar({
         if (item.href.startsWith("#")) {
             const el = document.querySelector(item.href);
             if (el) {
-                el.scrollIntoView({ behavior: "smooth" });
+                el.scrollIntoView();
                 // Update URL to match
                 window.history.pushState(null, "", item.href);
             }
@@ -158,32 +154,29 @@ export function SpotlightNavbar({
     };
 
     return (
-        <div className={cn("relative flex justify-center pt-10", className)}>
+        <div className={cn("relative flex justify-center", className)}>
             <nav
                 ref={navRef}
-                className={cn(
-                    "spotlight-nav spotlight-nav-bg glass-border spotlight-nav-shadow",
-                    "relative h-11 rounded-full transition-all duration-300 overflow-hidden"
-                )}
+                className="relative h-18 overflow-hidden"
             >
                 {/* Content */}
-                <ul className="relative flex items-center h-full px-2 gap-0 z-[10]">
+                <ul className="relative flex items-center h-full gap-0 lg:gap-1 z-[10]">
                     {items.map((item, idx) => (
                         <li key={idx} className="relative h-full flex items-center justify-center">
                             <a
                                 href={item.href}
                                 data-index={idx}
+                                aria-current={activeIndex === idx ? "location" : undefined}
                                 onClick={(e) => {
                                     e.preventDefault();
                                     handleItemClick(item, idx);
                                 }}
                                 className={cn(
-                                    "px-4 py-2 text-sm font-medium transition-colors duration-200 rounded-full",
-                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 dark:focus-visible:ring-white/30",
+                                    "rounded-md px-2 py-3 text-sm font-medium focus-visible:-outline-offset-2 transition-colors duration-200 min-[850px]:px-3 lg:px-4",
                                     // Active vs Inactive Text
                                     activeIndex === idx
-                                        ? "text-black dark:text-white"
-                                        : "text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white"
+                                        ? "text-foreground"
+                                        : "text-muted-foreground hover:text-foreground"
                                 )}
                             >
                                 {item.label}
@@ -203,8 +196,8 @@ export function SpotlightNavbar({
                         opacity: hoverX !== null ? 1 : 0,
                         background: `
               radial-gradient(
-                120px circle at var(--spotlight-x) 100%, 
-                var(--spotlight-color, rgba(0,0,0,0.1)) 0%, 
+                90px circle at var(--spotlight-x) 100%,
+                var(--spotlight-color, rgba(0,0,0,0.1)) 0%,
                 transparent 50%
               )
             `
@@ -217,8 +210,8 @@ export function SpotlightNavbar({
                     style={{
                         background: `
                   radial-gradient(
-                    60px circle at var(--ambience-x) 0%, 
-                    var(--ambience-color, rgba(0,0,0,1)) 0%, 
+                    36px circle at var(--ambience-x) 0%,
+                    var(--ambience-color, rgba(0,0,0,1)) 0%,
                     transparent 100%
                   )
                 `
@@ -235,12 +228,12 @@ export function SpotlightNavbar({
         nav {
           /* Light Mode Colors: Season-tinted spotlight & ambience */
           --spotlight-color: color-mix(in srgb, var(--season-accent) 18%, transparent);
-          --ambience-color: var(--season-accent);
+          --ambience-color: var(--season-ink);
         }
         :global(.dark) nav {
           /* Dark Mode Colors: Season-tinted spotlight & ambience */
           --spotlight-color: color-mix(in srgb, var(--season-accent) 22%, transparent);
-          --ambience-color: var(--season-accent);
+          --ambience-color: var(--season-ink);
         }
       `}</style>
         </div>

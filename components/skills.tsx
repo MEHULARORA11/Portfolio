@@ -1,147 +1,161 @@
 "use client";
 
+import { useState } from "react";
+import {
+  Activity, Bot, Brain, Cloud, Database, DatabaseZap, Key, List,
+  Orbit, PanelsTopLeft, Pin, Rocket, Server, Wand2, Zap,
+} from "lucide-react";
+import {
+  SiCloudflare, SiDocker, SiDrizzle, SiExpress, SiGit, SiGithub,
+  SiLangchain, SiMongodb, SiMongoose, SiNextdotjs, SiNodedotjs,
+  SiPostgresql, SiPosthog, SiPrisma, SiQdrant, SiReact, SiReactquery,
+  SiRedis, SiSocketdotio, SiTailwindcss, SiTypescript, SiVercel, SiZod,
+} from "react-icons/si";
 import { FadeIn } from "@/components/ui/fade-in";
 import { SolarSystem } from "@/components/ui/solar-system";
-import { 
-  SiReact, 
-  SiNextdotjs, 
-  SiTailwindcss, 
-  SiTypescript, 
-  SiNodedotjs, 
-  SiExpress, 
-  SiPostgresql, 
-  SiRedis, 
-  SiDocker, 
-  SiVercel,
-  SiReactquery,
-  SiMongodb,
-  SiPrisma,
-  SiDrizzle,
-  SiMongoose,
-  SiGithub,
-  SiGit,
-  SiSocketdotio,
-  SiQdrant,
-  SiZod,
-  SiCloudflare,
-  SiLangchain,
-  SiPosthog
-} from "react-icons/si";
-import { Bot, Zap, Key, Brain, Wand2, Rocket, DatabaseZap, Activity, Pin } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-const CUSTOM_ORBITS = [
+const groups = [
   {
-    id: "inner",
-    name: "Frontend Core",
-    radiusClass: "var(--radius-inner)",
-    radiusPx: 120,
+    name: "AI & backend",
+    Icon: Server,
     speed: 30,
     items: [
-      { id: "react", label: "React", color: "#61DAFB", svg: <SiReact className="w-4 h-4" /> },
-      { id: "nextjs", label: "Next.js", color: "#ffffff", svg: <SiNextdotjs className="w-4 h-4" /> },
-      { id: "tailwind", label: "Tailwind CSS", color: "#06B6D4", svg: <SiTailwindcss className="w-4 h-4" /> },
-      { id: "typescript", label: "TypeScript", color: "#3178C6", svg: <SiTypescript className="w-4 h-4" /> },
-      { id: "tanstack", label: "TanStack Query", color: "#FF4154", svg: <SiReactquery className="w-4 h-4" /> },
-      { id: "zod", label: "Zod", color: "#3E67B1", svg: <SiZod className="w-4 h-4" /> },
+      { id: "openai", label: "OpenAI SDK", color: "#ffffff", svg: <Bot /> },
+      { id: "vercelai", label: "Vercel AI SDK", color: "#ffffff", svg: <Wand2 /> },
+      { id: "langchain", label: "LangChain", color: "#ffffff", svg: <SiLangchain /> },
+      { id: "aiengineer", label: "AI agents", color: "#a855f7", svg: <Brain /> },
+      { id: "nodejs", label: "Node.js", color: "#339933", svg: <SiNodedotjs /> },
+      { id: "express", label: "Express", color: "#ffffff", svg: <SiExpress /> },
+      { id: "websockets", label: "WebSockets", color: "#ffffff", svg: <SiSocketdotio /> },
+      { id: "better-auth", label: "Better Auth", color: "#6366f1", svg: <Key /> },
     ],
   },
   {
-    id: "mid1",
-    name: "State & Fullstack",
-    radiusClass: "var(--radius-mid)",
-    radiusPx: 210,
+    name: "Frontend",
+    Icon: PanelsTopLeft,
     speed: 42,
     items: [
-      { id: "zustand", label: "Zustand", color: "#8b5cf6", svg: <Zap className="w-4 h-4" /> },
-      { id: "websockets", label: "Web Sockets", color: "#ffffff", svg: <SiSocketdotio className="w-4 h-4" /> },
-      { id: "nodejs", label: "Node.js", color: "#339933", svg: <SiNodedotjs className="w-4 h-4" /> },
-      { id: "express", label: "Express", color: "#ffffff", svg: <SiExpress className="w-4 h-4" /> },
-      { id: "better-auth", label: "Better-Auth", color: "#4F46E5", svg: <Key className="w-4 h-4" /> },
-      { id: "vercel", label: "Vercel", color: "#ffffff", svg: <SiVercel className="w-4 h-4" /> },
-      { id: "posthog", label: "PostHog", color: "#F54E00", svg: <SiPosthog className="w-4 h-4" /> },
+      { id: "typescript", label: "TypeScript", color: "#3178C6", svg: <SiTypescript /> },
+      { id: "react", label: "React", color: "#61DAFB", svg: <SiReact /> },
+      { id: "nextjs", label: "Next.js", color: "#ffffff", svg: <SiNextdotjs /> },
+      { id: "tailwind", label: "Tailwind CSS", color: "#06B6D4", svg: <SiTailwindcss /> },
+      { id: "tanstack", label: "TanStack Query", color: "#FF4154", svg: <SiReactquery /> },
+      { id: "zustand", label: "Zustand", color: "#8b5cf6", svg: <Zap /> },
+      { id: "zod", label: "Zod", color: "#3E67B1", svg: <SiZod /> },
+      { id: "posthog", label: "PostHog", color: "#F54E00", svg: <SiPosthog /> },
     ],
   },
   {
-    id: "mid2",
-    name: "Databases",
-    radiusClass: "var(--radius-outer)",
-    radiusPx: 300,
+    name: "Data & storage",
+    Icon: Database,
     speed: 55,
     items: [
-      { id: "postgresql", label: "PostgreSQL", color: "#4169E1", svg: <SiPostgresql className="w-4 h-4" /> },
-      { id: "mongodb", label: "MongoDB", color: "#47A248", svg: <SiMongodb className="w-4 h-4" /> },
-      { id: "redis", label: "Redis", color: "#DC382D", svg: <SiRedis className="w-4 h-4" /> },
-      { id: "prisma", label: "Prisma", color: "#ffffff", svg: <SiPrisma className="w-4 h-4" /> },
-      { id: "drizzle", label: "Drizzle", color: "#C5F74F", svg: <SiDrizzle className="w-4 h-4" /> },
-      { id: "mongoose", label: "Mongoose", color: "#880000", svg: <SiMongoose className="w-4 h-4" /> },
-      { id: "qdrant", label: "Qdrant", color: "#DC143C", svg: <SiQdrant className="w-4 h-4" /> },
-      { id: "pinecone", label: "Pinecone", color: "#00C4A0", svg: <Pin className="w-4 h-4" /> },
-      { id: "cloudflare-r2", label: "Cloudflare R2", color: "#F38020", svg: <SiCloudflare className="w-4 h-4" /> },
+      { id: "postgresql", label: "PostgreSQL", color: "#4169E1", svg: <SiPostgresql /> },
+      { id: "mongodb", label: "MongoDB", color: "#47A248", svg: <SiMongodb /> },
+      { id: "redis", label: "Redis", color: "#DC382D", svg: <SiRedis /> },
+      { id: "prisma", label: "Prisma", color: "#ffffff", svg: <SiPrisma /> },
+      { id: "drizzle", label: "Drizzle ORM", color: "#AAD32D", svg: <SiDrizzle /> },
+      { id: "mongoose", label: "Mongoose", color: "#bd2828", svg: <SiMongoose /> },
+      { id: "qdrant", label: "Qdrant", color: "#DC143C", svg: <SiQdrant /> },
+      { id: "pinecone", label: "Pinecone", color: "#00A98E", svg: <Pin /> },
     ],
   },
   {
-    id: "outer",
-    name: "AI & Infrastructure",
-    radiusClass: "var(--radius-outermost)",
-    radiusPx: 390,
+    name: "Cloud & tooling",
+    Icon: Cloud,
     speed: 68,
     items: [
-      { id: "openai", label: "OpenAI SDK", color: "#412991", svg: <Bot className="w-4 h-4" /> },
-      { id: "vercelai", label: "Vercel AI SDK", color: "#ffffff", svg: <Wand2 className="w-4 h-4" /> },
-      { id: "aiengineer", label: "AI Engineer", color: "#a855f7", svg: <Brain className="w-4 h-4" /> },
-      { id: "docker", label: "Docker", color: "#2496ED", svg: <SiDocker className="w-4 h-4" /> },
-      { id: "git", label: "Git", color: "#F05032", svg: <SiGit className="w-4 h-4" /> },
-      { id: "octokit", label: "Octokit", color: "#ffffff", svg: <SiGithub className="w-4 h-4" /> },
-      { id: "bullmq", label: "BullMQ", color: "#FF4154", svg: <DatabaseZap className="w-4 h-4" /> },
-      { id: "inngest", label: "Inngest", color: "#ffffff", svg: <Activity className="w-4 h-4" /> },
-      { id: "cicd", label: "CI/CD Pipelines", color: "#E91E63", svg: <Rocket className="w-4 h-4" /> },
-      { id: "langchain", label: "LangChain", color: "#121212", svg: <SiLangchain className="w-4 h-4" /> },
+      { id: "docker", label: "Docker", color: "#2496ED", svg: <SiDocker /> },
+      { id: "vercel", label: "Vercel", color: "#ffffff", svg: <SiVercel /> },
+      { id: "cloudflare-r2", label: "Cloudflare R2", color: "#F38020", svg: <SiCloudflare /> },
+      { id: "git", label: "Git", color: "#F05032", svg: <SiGit /> },
+      { id: "octokit", label: "Octokit", color: "#ffffff", svg: <SiGithub /> },
+      { id: "bullmq", label: "BullMQ", color: "#FF4154", svg: <DatabaseZap /> },
+      { id: "inngest", label: "Inngest", color: "#ffffff", svg: <Activity /> },
+      { id: "cicd", label: "CI/CD pipelines", color: "#E91E63", svg: <Rocket /> },
     ],
   },
 ];
 
+// Leave space for two-line labels as adjacent rings pass each other.
+const orbits = groups.map(({ name, items, speed }, index) => {
+  const radiusPx = 120 + index * 98;
+  return { id: name, name, items, speed, radiusPx, radiusClass: `${radiusPx}px` };
+});
+
+const views = [
+  { label: "List", Icon: List },
+  { label: "Orbit", Icon: Orbit },
+] as const;
+
 export function Skills() {
+  const [view, setView] = useState<(typeof views)[number]["label"]>("Orbit");
+
   return (
-    <section id="skills" className="pt-24 pb-12 border-t border-border/15">
-      <div className="flex flex-col items-center text-center gap-6 mb-16">
-        <FadeIn>
-          <h2 className="text-3xl md:text-5xl font-semibold tracking-[-0.02em] text-foreground">
-            Capabilities
-          </h2>
-          <p className="text-muted-foreground mt-4 max-w-2xl text-lg">
-            A comprehensive toolkit for building robust, scalable applications.
-          </p>
-        </FadeIn>
+    <section id="skills" className="portfolio-section">
+      <FadeIn className="flex items-center justify-between">
+        <h2 className="section-title">Skills</h2>
+        <div
+          role="group"
+          aria-label="Skills view"
+          className="hidden gap-1 rounded-xl border border-border bg-muted/50 p-1 lg:motion-safe:flex"
+        >
+          {views.map(({ label, Icon }) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label + " view"}
+              aria-pressed={view === label}
+              onClick={() => setView(label)}
+              className="inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-border"
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </FadeIn>
+
+      <div
+        className={cn(
+          "mt-8 grid gap-8 md:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-10",
+          view === "Orbit" && "lg:motion-safe:hidden"
+        )}
+      >
+        {groups.map(({ name, Icon, items }, index) => (
+          <FadeIn key={name} delay={index * 50} yOffset={12}>
+            <h3 className="mb-4 flex items-center gap-2.5 border-b border-border pb-3.5 text-lg font-semibold tracking-tight lg:mb-5">
+              <Icon size={19} className="text-season-ink" aria-hidden="true" />
+              {name}
+            </h3>
+            <ul className="grid grid-cols-2 gap-x-2 gap-y-4 lg:grid-cols-1 lg:gap-y-5">
+              {items.map(({ id, label, color, svg }) => (
+                <li key={id} className="flex items-center gap-2 text-sm font-medium text-foreground/85 min-[370px]:gap-2.5 lg:gap-3 lg:text-[0.9375rem]">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-4 shrink-0 place-items-center sm:size-[1.125rem] [&>svg]:size-full"
+                    style={{
+                      color: color === "#ffffff"
+                        ? "currentColor"
+                        : `color-mix(in srgb, ${color} 78%, var(--foreground))`,
+                    }}
+                  >
+                    {svg}
+                  </span>
+                  {label}
+                </li>
+              ))}
+            </ul>
+          </FadeIn>
+        ))}
       </div>
 
-      {/* --- DESKTOP VIEW: Solar System (flat, always visible) --- */}
-      <FadeIn delay={200} className="w-full hidden md:flex justify-center mt-4">
-        <SolarSystem orbits={CUSTOM_ORBITS} />
-      </FadeIn>
-
-      {/* --- MOBILE VIEW: Clean Minimalist Grid --- */}
-      <FadeIn delay={200} className="md:hidden mt-8 w-full flex flex-col gap-6">
-        {CUSTOM_ORBITS.map((orbit) => (
-          <div key={orbit.id} className="flex flex-col items-center gap-4">
-            <h3 className="text-xs font-bold tracking-widest uppercase text-muted-foreground">
-              {orbit.name}
-            </h3>
-            <div className="flex flex-wrap justify-center gap-3">
-              {orbit.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full border border-border/40 bg-card/50 backdrop-blur-sm shadow-sm"
-                >
-                  <span style={{ color: item.color }}>{item.svg}</span>
-                  <span className="text-sm font-semibold text-foreground">
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </FadeIn>
+      {view === "Orbit" && (
+        <div className="mt-8 hidden justify-center overflow-clip pb-3 lg:motion-safe:flex">
+          <SolarSystem orbits={orbits} className="md:h-[928px] [&_.animate-custom-billboard_svg]:size-4" />
+        </div>
+      )}
     </section>
   );
 }

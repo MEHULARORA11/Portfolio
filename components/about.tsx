@@ -1,42 +1,62 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
+import { WorkspaceIllustration } from "@/components/ui/workspace-illustration";
+import { projects } from "@/lib/data";
+
+function ProjectLink({ name }: { name: string }) {
+  const project = projects.find(({ title }) => title === name);
+  if (!project?.liveUrl) return <strong>{name}</strong>;
+
+  return (
+    <a
+      href={project.liveUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group link-underline whitespace-nowrap font-medium text-foreground hover:text-season-ink"
+    >
+      {name}
+      <ArrowUpRight
+        aria-hidden="true"
+        className="ml-0.5 inline size-3.5 align-baseline text-season-ink motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5"
+      />
+    </a>
+  );
+}
 
 export function About() {
   return (
-    <section id="about" className="pt-16 pb-8 border-t border-border/15">
-      <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-8 md:gap-16">
-        
-        {/* Sticky Title Column */}
-        <FadeIn>
-          <div className="md:sticky md:top-24">
-            <h2 className="text-sm font-semibold tracking-widest uppercase text-muted-foreground">
-              About Me
-            </h2>
-            <div className="w-12 h-1 bg-season-accent mt-4 rounded-full transition-colors duration-500" />
-          </div>
-        </FadeIn>
-
-        {/* Editorial Content Column */}
-        <FadeIn delay={100} className="space-y-8">
-          <p className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] text-foreground leading-[1.25]">
-            I am a full-stack developer based in India, obsessed with building high-performance software.
+    <section id="about" className="portfolio-section grid items-center gap-8 md:grid-cols-[1.12fr_1fr] lg:gap-12">
+      <FadeIn>
+        <h2 className="section-title">About Me</h2>
+        <p className="mt-5 text-2xl leading-[1.35] font-medium tracking-[-0.035em] text-pretty lg:text-[1.75rem]">
+          I’m a full stack AI engineer based in{" "}
+          <span className="display-accent text-[1.24em] whitespace-nowrap">Faridabad, India.</span>
+        </p>
+        <div className="mt-5 space-y-4 text-base leading-[1.75] text-muted-foreground lg:text-[1.0625rem]">
+          <p>
+            I like working on both sides of a conversation, from the React
+            interface where you ask a question to the Node.js services that
+            stream the answer back.
           </p>
-          
-          <div className="space-y-6 text-base md:text-lg text-muted-foreground leading-relaxed">
-            <p>
-              My journey started with a fascination for how systems scale. I don't just build UI; I architect complete solutions—from robust Node.js backends and real-time WebSockets to fluid, beautiful React frontends.
-            </p>
-            <p>
-              I recently built a streaming AI chat app (<strong className="text-foreground font-semibold">QuarkAI</strong>) using Next.js and Postgres, and an AI Agent (<strong className="text-foreground font-semibold">Arbiter</strong>) that cross-validates LLM responses for accuracy. 
-            </p>
-            <p>
-              When I'm not coding, I'm usually diving into system design patterns, playing video games, or making content about software engineering on YouTube.
-            </p>
-          </div>
-        </FadeIn>
-
-      </div>
+          <p>
+            I built <ProjectLink name="QuarkAI" /> to save replies as they arrive
+            so a dropped connection won’t erase them. With <ProjectLink name="Arbiter" />,
+            I explored what happens when five AI models answer the same question.
+          </p>
+          <p>
+            Outside of coding, I play video games, study system design, and make{" "}
+            <a href="#videos" className="link-underline font-medium text-foreground hover:text-season-ink">
+              YouTube videos
+            </a>{" "}
+            about how I build my projects.
+          </p>
+        </div>
+      </FadeIn>
+      <FadeIn delay={100} yOffset={12} className="mx-auto w-full max-w-[29rem] md:max-w-none">
+        <WorkspaceIllustration />
+      </FadeIn>
     </section>
   );
 }

@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <>
       <Navbar />
-      <main className="mx-auto w-full max-w-5xl px-6 md:px-12 pb-24">
+      <main className="page-width relative">
         <Hero />
         <About />
         <Skills />
@@ -25,15 +25,14 @@ export default function Home() {
         <Contact />
       </main>
 
-      <div className="mx-auto w-full max-w-5xl px-6 md:px-12 pb-20">
+      <div className="page-width relative pb-12">
         <Footer />
       </div>
 
-      {/* Progressive blur at bottom — polished scroll fade */}
       <ProgressiveBlur
         className="fixed bottom-0 left-0 right-0 z-30"
         position="bottom"
-        height="80px"
+        height="32px"
       />
     </>
   );

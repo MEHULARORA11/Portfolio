@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { Orbit as OrbitIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -300,12 +301,10 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
           }
 
           .animate-custom-orbit {
-            animation: custom-orbitMove var(--orbit-duration) linear infinite;
-            animation-play-state: var(--orbit-play-state);
+            animation: custom-orbitMove linear infinite;
           }
           .animate-custom-billboard {
-            animation: custom-billboardCancel var(--orbit-duration) linear infinite;
-            animation-play-state: var(--orbit-play-state);
+            animation: custom-billboardCancel linear infinite;
           }
           .animate-custom-sun-pulse {
             animation: custom-sun-pulse 4s ease-in-out infinite alternate;
@@ -315,31 +314,6 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
           }
           .animate-custom-spin-ccw {
             animation: custom-spin-counter 30s linear infinite;
-          }
-
-          /* Planet logo cards base styles */
-          .orbit-logo-card {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 0.35rem 0.8rem;
-            background: rgba(10, 10, 12, 0.75);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 100px;
-            font-weight: 600;
-            font-size: 11px;
-            color: #ffffff;
-            white-space: nowrap;
-            user-select: none;
-            cursor: pointer;
-            pointer-events: auto;
-            transition: border-color 0.3s, box-shadow 0.3s, scale 0.3s;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
           }
         `}} />
 
@@ -357,32 +331,33 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
             className="absolute w-[80px] h-[80px] md:w-[100px] md:h-[100px] flex items-center justify-center z-20 pointer-events-none"
           >
             {/* Glowing aura */}
-            <div className="absolute w-[80px] h-[80px] md:w-[100px] md:h-[100px] rounded-full filter blur-md animate-custom-sun-pulse z-10 bg-teal-500/20" />
+            <div className="absolute w-[80px] h-[80px] md:w-[100px] md:h-[100px] rounded-full filter blur-md animate-custom-sun-pulse z-10 bg-season-accent/15" />
             
             {/* Sun Core Logo Render */}
             {centerLogo ? (
               typeof centerLogo === "string" ? (
-                <img
-                  className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-teal-500/40 shadow-[0_0_30px_rgba(20,184,166,0.3)] z-20 bg-zinc-950 p-2 md:p-3 relative"
+                <Image
+                  unoptimized
+                  className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-season-ink/40 z-20 bg-card p-2 md:p-3 relative"
                   src={centerLogo}
                   alt={centerLogoAlt}
                   width={80}
                   height={80}
                 />
               ) : (
-                <div className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-teal-500/40 shadow-[0_0_30px_rgba(20,184,166,0.3)] z-20 bg-zinc-950 flex items-center justify-center p-2 relative">
+                <div className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-season-ink/40 z-20 bg-card flex items-center justify-center p-2 relative">
                   {centerLogo}
                 </div>
               )
             ) : (
-              <div className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-teal-500/40 shadow-[0_0_30px_rgba(20,184,166,0.3)] z-20 bg-zinc-950 flex items-center justify-center p-2 relative">
-                <OrbitIcon className="w-8 h-8 text-teal-400 animate-spin" style={{ animationDuration: '10s' }} />
+              <div className="w-14 h-14 md:w-20 md:h-20 rounded-full border-2 border-season-ink/40 z-20 bg-card flex items-center justify-center p-2 relative">
+                <OrbitIcon className="w-8 h-8 text-season-ink animate-spin" style={{ animationDuration: '10s' }} />
               </div>
             )}
 
             {/* Sun core dash rings */}
-            <div className="absolute w-[110px] h-[110px] md:w-[140px] md:h-[140px] rounded-full border border-dashed border-teal-500/20 animate-custom-spin-cw pointer-events-none" />
-            <div className="absolute w-[150px] h-[150px] md:w-[185px] md:h-[185px] rounded-full border border-dashed border-teal-500/10 animate-custom-spin-ccw pointer-events-none" />
+            <div className="absolute w-[110px] h-[110px] md:w-[140px] md:h-[140px] rounded-full border border-dashed border-season-ink/20 animate-custom-spin-cw pointer-events-none" />
+            <div className="absolute w-[150px] h-[150px] md:w-[185px] md:h-[185px] rounded-full border border-dashed border-season-ink/10 animate-custom-spin-ccw pointer-events-none" />
           </div>
 
           {/* Cosmic Dust Particles */}
@@ -396,10 +371,8 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
                 animationDelay: dust.delay,
                 animationPlayState: isPaused ? "paused" : "running",
                 animationDuration: `${24 / speedMultiplier}s`,
-                ["--orbit-radius" as any]: dust.radius,
-                ["--orbit-duration" as any]: `${24 / speedMultiplier}s`,
-                ["--orbit-play-state" as any]: isPaused ? "paused" : "running",
-              }}
+                "--orbit-radius": dust.radius,
+              } as React.CSSProperties}
             />
           ))}
 
@@ -414,12 +387,11 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
               <React.Fragment key={orbit.id}>
                 {/* Visual Dashed Ring Line representing this orbit level */}
                 <div
-                  className="absolute rounded-full border border-dashed border-zinc-700/60 pointer-events-none"
+                  className="absolute rounded-full border border-dashed border-season-ink/15 pointer-events-none"
                   style={{
                     width: `calc(2 * ${orbit.radiusClass})`,
                     height: `calc(2 * ${orbit.radiusClass})`,
                     boxShadow: "inset 0 0 25px rgba(255, 255, 255, 0.01), 0 0 25px rgba(255, 255, 255, 0.01)",
-                    ["--orbit-radius" as any]: orbit.radiusClass,
                   }}
                 />
 
@@ -440,12 +412,9 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
                         animationDelay: `${delayValue}s`,
                         animationDuration: `${durationValue}s`,
                         animationPlayState: isPaused ? "paused" : "running",
-                        ["--orbit-radius" as any]: orbit.radiusClass,
-                        ["--orbit-duration" as any]: `${durationValue}s`,
-                        ["--orbit-play-state" as any]: isPaused ? "paused" : "running",
-                        ["--hover-color" as any]: item.color,
+                        "--orbit-radius": orbit.radiusClass,
                         zIndex: isHovered ? 30 : 10,
-                      }}
+                      } as React.CSSProperties}
                     >
                       {/* Laser beam connecting sun center with planet (activates on hover) */}
                       <div
@@ -467,32 +436,26 @@ export const SolarSystem = React.forwardRef<HTMLDivElement, SolarSystemProps>(
                       <div
                         onMouseEnter={() => setHoveredId(item.id)}
                         onMouseLeave={() => setHoveredId(null)}
-                        className="orbit-logo-card animate-custom-billboard"
+                        className="animate-custom-billboard absolute flex size-9 cursor-default flex-col items-center pointer-events-auto"
                         style={{
                           animationDelay: `${delayValue}s`,
                           animationDuration: `${durationValue}s`,
                           animationPlayState: isPaused ? "paused" : "running",
-                          borderColor: isHovered ? item.color : undefined,
-                          boxShadow: isHovered 
-                            ? `0 0 20px rgba(0, 0, 0, 0.6), 0 0 15px ${item.color}35`
-                            : undefined,
-                          scale: isHovered ? 1.05 : 1, // Scaled on hover independently to prevent transform conflicts
-                          ["--orbit-duration" as any]: `${durationValue}s`,
-                          ["--orbit-play-state" as any]: isPaused ? "paused" : "running",
                         }}
                       >
-                        {/* Icon Container */}
-                        <div 
-                          className="transition-transform duration-300"
+                        <div
+                          className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-card shadow-sm transition-transform duration-200"
                           style={{
-                            transform: isHovered ? "scale(1.1)" : "scale(1)",
-                            color: item.color,
+                            transform: isHovered ? "scale(1.12)" : "scale(1)",
+                            borderColor: isHovered ? item.color : undefined,
+                            color: ["#ffffff", "#121212"].includes(item.color) ? "currentColor" : item.color,
                           }}
                         >
                           {item.svg}
                         </div>
-                        {/* Label Text */}
-                        <span className="text-[11px] md:text-[13px] tracking-tight">{item.label}</span>
+                        <span className="mt-1 w-max max-w-[5.25rem] rounded bg-background text-center text-xs leading-tight font-medium tracking-tight text-balance">
+                          {item.label}
+                        </span>
                       </div>
                     </div>
                   );

@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { socials } from "@/lib/data";
-import { ArrowUpRight } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
-import SocialFlipButton from "@/components/ui/social-flip-button";
 
 export function Footer() {
   const [time, setTime] = useState<string>("");
@@ -27,35 +24,15 @@ export function Footer() {
   }, []);
 
   return (
-    <footer className="pt-16 pb-12">
-      <FadeIn delay={200}>
-        <div className="flex flex-col gap-12">
-          
-          {/* Top Links */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-12">
-            <div className="flex flex-col gap-4">
-              <h3 className="text-sm font-bold tracking-widest uppercase text-muted-foreground">Socials</h3>
-              <div className="mt-4 -ml-4">
-                <SocialFlipButton />
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-4 md:text-right">
-              <h3 className="text-sm font-bold tracking-widest uppercase text-muted-foreground">Local Time</h3>
-              <p className="text-2xl md:text-4xl font-mono text-foreground tabular-nums">
-                {time || "..."}
-              </p>
-            </div>
-          </div>
-
-          <hr className="border-border/40" />
-
-          {/* Bottom Copyright */}
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-muted-foreground font-medium">
-            <p>© {new Date().getFullYear()} Mehul Arora. All rights reserved.</p>
-            <p>Designed and built with Next.js</p>
-          </div>
-          
+    <footer className="border-t border-border py-8">
+      <FadeIn className="flex flex-col gap-5 text-[0.8125rem] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <p>© {new Date().getFullYear()} Mehul Arora. All rights reserved.</p>
+          <p>Designed and built with Next.js</p>
+        </div>
+        <div className="flex items-center gap-3 sm:block sm:space-y-1 sm:text-right">
+          <p>Local Time</p>
+          <p className="font-mono text-sm text-foreground tabular-nums">{time || "…"}</p>
         </div>
       </FadeIn>
     </footer>

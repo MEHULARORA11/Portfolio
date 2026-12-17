@@ -1,6 +1,6 @@
-import OpenGraphImage from "./opengraph-image";
+import OpenGraphImage, { alt as imageAlt } from "./opengraph-image";
 
-export const alt = "Mehul Arora — Full Stack Developer";
+export const alt = imageAlt;
 export const size = {
   width: 1200,
   height: 630,

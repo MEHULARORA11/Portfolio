@@ -1,110 +1,82 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
-import { Play } from "lucide-react";
+import { Play, X } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { youtubeVideos } from "@/lib/data";
 import posthog from "posthog-js";
 
 export function Videos() {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
-
   return (
-    <section id="videos" className="pt-24 pb-12 border-t border-border/15">
+    <section id="videos" className="portfolio-section">
       <FadeIn>
-        <div className="flex flex-col items-center text-center gap-2 mb-12">
-          <h2 className="text-3xl md:text-5xl font-semibold tracking-[-0.02em] text-foreground">
-            Content
-          </h2>
-          <p className="text-muted-foreground max-w-lg text-lg mx-auto">
-            I occasionally share deep dives into software engineering, architecture, and building AI agents.
-          </p>
-        </div>
+        <h2 className="section-title">Videos</h2>
+        <p className="section-intro">
+          I occasionally share deep dives into software engineering, architecture, and building AI agents.
+        </p>
       </FadeIn>
 
-      <div className="flex flex-wrap justify-center gap-8">
+      <div className="mt-8 grid gap-10 md:mt-10">
         {youtubeVideos.map((video, idx) => (
-          <FadeIn key={video.id} delay={idx * 100} className="w-full md:w-[calc(50%-1rem)] max-w-xl">
-            <div
-              className="group cursor-pointer space-y-4"
-              onClick={() => {
-                posthog.capture("video_opened", { video_id: video.id });
-                setActiveVideo(video.videoUrl);
-              }}
-            >
-              {/* Thumbnail Container */}
-              <div className="relative aspect-[5/4] rounded-2xl overflow-hidden bg-muted border border-border group-hover:border-season-accent/50 transition-colors duration-300 shadow-sm">
-                <Image
-                  src={video.thumbnail}
-                  alt={video.title}
-                  fill
-                  priority={idx === 0}
-                  sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-                
-                {/* Duration Badge */}
-                <div className="absolute bottom-3 right-3 px-2 py-1 bg-black/70 backdrop-blur-md rounded-md text-[10px] font-mono font-medium text-white">
-                  {video.duration}
-                </div>
+          <FadeIn key={video.id} delay={idx * 100} className="group relative grid items-center gap-5 md:grid-cols-2 md:gap-8">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl border border-border bg-muted">
+              <Image
+                src={video.thumbnail}
+                alt={video.title}
+                fill
+                sizes="(min-width: 1120px) 504px, (min-width: 768px) 46vw, 100vw"
+                className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
+              />
+              <span className="absolute right-3 bottom-3 rounded-md bg-black/80 px-2 py-1 font-mono text-xs text-white">
+                {video.duration}
+              </span>
+              <span className="absolute bottom-3 left-3 grid size-11 place-items-center rounded-full bg-white text-black shadow-sm transition-colors group-hover:bg-season-accent">
+                <Play className="ml-0.5 size-4" fill="currentColor" />
+              </span>
+            </div>
 
-                {/* Hover Play Overlay (Frosted Glass) */}
-                <div className="absolute inset-0 bg-background/20 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center">
-                  <div className="w-16 h-16 rounded-full bg-foreground/90 flex items-center justify-center scale-75 group-hover:scale-100 transition-transform duration-500 delay-75 shadow-xl">
-                    <Play className="w-6 h-6 text-background ml-1" fill="currentColor" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Video Info (Outside the box) */}
-              <div>
-                <h3 className="text-lg font-semibold tracking-[-0.015em] text-foreground dark:group-hover:text-season-accent group-hover:underline decoration-season-accent underline-offset-4 transition-colors line-clamp-1">
-                  {video.title}
+            <div>
+              <Dialog>
+                <h3 className="text-2xl leading-tight font-semibold">
+                  <DialogTrigger
+                    onClick={() => posthog.capture("video_opened", { video_id: video.id })}
+                    className="text-left tracking-tight after:absolute after:inset-0 after:rounded-2xl hover:text-season-ink focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-season-ink"
+                  >
+                    {video.title}
+                  </DialogTrigger>
                 </h3>
-                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                  {video.description}
-                </p>
-                <div className="flex gap-2 mt-3">
-                  {video.tags.slice(0, 3).map((tag) => (
-                    <span key={tag} className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground/80">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
+                <DialogContent
+                  showCloseButton={false}
+                  className="aspect-video max-h-[85dvh] overflow-hidden rounded-xl bg-black p-0 sm:max-w-5xl"
+                >
+                  <DialogTitle className="sr-only">{video.title}</DialogTitle>
+                  <DialogClose
+                    aria-label="Close video"
+                    className="absolute top-2 right-2 z-10 grid size-10 place-items-center rounded-full bg-black/70 text-white hover:bg-black"
+                  >
+                    <X className="size-5" />
+                  </DialogClose>
+                  <iframe
+                    src={`${video.videoUrl}?autoplay=1`}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="size-full border-0"
+                  />
+                </DialogContent>
+              </Dialog>
+
+              <p className="mt-3 leading-relaxed text-muted-foreground">{video.description}</p>
+              <div className="mt-5 flex flex-wrap gap-x-3 gap-y-2">
+                {video.tags.slice(0, 3).map((tag) => (
+                  <span key={tag} className="meta-label">#{tag}</span>
+                ))}
               </div>
             </div>
           </FadeIn>
         ))}
       </div>
-
-      {/* Video Modal */}
-      {activeVideo && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-xl animate-in fade-in duration-200"
-          onClick={() => setActiveVideo(null)}
-        >
-          <div
-            className="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-border animate-in zoom-in-95 duration-300"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setActiveVideo(null)}
-              className="absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/80 backdrop-blur-md transition-colors"
-              aria-label="Close video"
-            >
-              ✕
-            </button>
-            <iframe
-              src={`${activeVideo}?autoplay=1`}
-              title="YouTube video player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="w-full h-full border-0"
-            />
-          </div>
-        </div>
-      )}
     </section>
   );
 }

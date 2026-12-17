@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>Mehul Arora</title>
+  <defs>
+    <linearGradient id="ink" x1="12" y1="0" x2="46" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#222e40"/>
+      <stop offset="1" stop-color="#090c12"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="30" y1="41" x2="46" y2="14" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5688ae"/>
+      <stop offset=".58" stop-color="#9ed6ff"/>
+      <stop offset="1" stop-color="#cdf0ff"/>
+    </linearGradient>
+  </defs>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="15" fill="url(#ink)" stroke="#354256" stroke-width="1.5"/>
+  <path fill="#f7fbff" d="M7 50 14 14h9l10 18-5 9-6.5-11L18 50Zm34-36h9l7 36H46Z"/>
+  <path fill="url(#fold)" d="M26.5 38.5 41 14h9L32 48Z"/>
+</svg>
