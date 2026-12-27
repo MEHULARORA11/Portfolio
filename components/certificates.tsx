@@ -3,18 +3,16 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { certificates } from "@/lib/data";
 import posthog from "posthog-js";
 
 export function Certificates() {
   return (
     <section id="certificates" className="portfolio-section">
-      <FadeIn>
-        <h2 className="section-title">Certifications</h2>
-        <p className="section-intro">
-          Continuous learning and official recognitions from industry programs and hackathons.
-        </p>
-      </FadeIn>
+      <SectionHeading title="Certifications">
+        Continuous learning and official recognitions from industry programs and hackathons.
+      </SectionHeading>
 
       <div className="mt-8 grid gap-10 md:mt-10 md:grid-cols-3 md:gap-5 lg:gap-6">
         {certificates.map((cert, idx) => (

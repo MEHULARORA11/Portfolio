@@ -47,20 +47,24 @@ export function Contact() {
   const isError = mutation.isError;
 
   return (
-    <section id="contact" className="portfolio-section grid items-center gap-10 md:grid-cols-2 md:gap-8">
-      <FadeIn className="@container">
-        <h2 className="text-[clamp(2rem,11cqi,3.75rem)] leading-[1.12] font-semibold tracking-[-0.055em]">
-          Let’s build <br />
-          <span className="display-accent text-[1.2em]">something great.</span>
-        </h2>
-        <p className="section-intro mt-5 max-w-sm">
-          Whether you have a massive system to scale, or an AI agent to architect, I’m ready to help.
-        </p>
-        <p className="mt-7 flex items-center gap-2.5 text-sm font-medium">
-          <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/10 dark:bg-emerald-400" />
-          Currently accepting new projects
-        </p>
-        <SocialFlipButton className="mt-5 -ml-2" />
+    <section id="contact" className="portfolio-section grid gap-10 md:grid-cols-2 md:gap-10 lg:gap-14">
+      <FadeIn className="@container flex flex-col justify-between gap-8">
+        <div>
+          <h2 className="text-[clamp(2rem,14.6cqi,4.75rem)] leading-[1.06] font-semibold tracking-[-0.055em]">
+            Let’s build <br />
+            <span className="display-accent text-[1.2em]">something great.</span>
+          </h2>
+          <p className="section-intro mt-6 max-w-none lg:text-lg lg:leading-relaxed">
+            Whether you have a massive system to scale, or an AI agent to architect, I’m ready to help.
+          </p>
+        </div>
+        <div className="border-t border-border pt-6">
+          <p className="flex items-center gap-2.5 text-sm font-medium lg:text-base">
+            <span className="size-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/10 dark:bg-emerald-400" />
+            Currently accepting new projects
+          </p>
+          <SocialFlipButton className="-mx-2.5 mt-5 w-auto max-w-none" />
+        </div>
       </FadeIn>
 
       <FadeIn delay={100}>

@@ -15,6 +15,7 @@ import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 const navLinks = [
   { label: "Home", href: "#home" },
   { label: "About", href: "#about" },
+  { label: "Timeline", href: "#timeline" },
   { label: "Skills", href: "#skills" },
   { label: "Projects", href: "#projects" },
   { label: "Videos", href: "#videos" },
@@ -113,7 +114,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <SpotlightNavbar items={navLinks} className="hidden md:flex" />
+        <SpotlightNavbar items={navLinks} className="hidden lg:flex" />
 
         <div className="flex items-center gap-1">
           <button
@@ -133,7 +134,7 @@ export function Navbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="-mr-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-muted md:hidden"
+            className="-mr-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-muted lg:hidden"
           >
             {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
@@ -149,7 +150,7 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-border bg-background py-3 shadow-lg md:hidden"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-border bg-background py-3 shadow-lg lg:hidden"
           >
             <div className="page-width">
               {navLinks.map((link) => {

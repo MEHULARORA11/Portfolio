@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/navbar";
 import { Hero } from "@/components/hero";
 import { About } from "@/components/about";
+import { Timeline } from "@/components/timeline";
 import { Projects } from "@/components/projects";
 import { Certificates } from "@/components/certificates";
 import { Videos } from "@/components/videos";
@@ -17,6 +18,7 @@ export default function Home() {
       <main className="page-width relative">
         <Hero />
         <About />
+        <Timeline />
         <Skills />
         <GitHubGraph />
         <Projects />

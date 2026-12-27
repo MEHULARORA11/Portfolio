@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Play, X } from "lucide-react";
 import { FadeIn } from "@/components/ui/fade-in";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { youtubeVideos } from "@/lib/data";
 import posthog from "posthog-js";
@@ -10,12 +11,9 @@ import posthog from "posthog-js";
 export function Videos() {
   return (
     <section id="videos" className="portfolio-section">
-      <FadeIn>
-        <h2 className="section-title">Videos</h2>
-        <p className="section-intro">
-          I occasionally share deep dives into software engineering, architecture, and building AI agents.
-        </p>
-      </FadeIn>
+      <SectionHeading title="Videos">
+        I occasionally share deep dives into software engineering, architecture, and building AI agents.
+      </SectionHeading>
 
       <div className="mt-8 grid gap-10 md:mt-10">
         {youtubeVideos.map((video, idx) => (

@@ -2,6 +2,41 @@
 
 export const GITHUB_USERNAME = "MEHULARORA11";
 
+// ─── Timeline ─────────────────────────────────────────────────────────────────
+// Newest first. Add an entry and it gets its own ring, linked to the next one.
+
+export interface TimelineEntry {
+  id: string;
+  /** Text inside the ring. Keep each line to about four characters. */
+  label: [string] | [string, string];
+  title: string;
+  place: string;
+  period: string;
+  detail: string;
+  /** Happening now: drawn in the season accent. */
+  current?: boolean;
+}
+
+export const timeline: TimelineEntry[] = [
+  {
+    id: "btech",
+    label: ["Now"],
+    title: "B.Tech in Computer Science and Engineering",
+    place: "JC Bose UST (YMCA), Faridabad",
+    period: "2025 to 2029, ongoing",
+    detail: "Studying computer science foundations, databases and algorithms.",
+    current: true,
+  },
+  {
+    id: "codefusion",
+    label: ["Aug", "2026"],
+    title: "CodeFusion hackathon",
+    place: "Codeverse",
+    period: "August 2026",
+    detail: "Reached the semi-finale with team NexAura.",
+  },
+];
+
 // ─── Projects ─────────────────────────────────────────────────────────────────
 
 export interface Project {

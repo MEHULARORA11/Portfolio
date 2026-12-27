@@ -12,6 +12,7 @@ import {
   SiRedis, SiSocketdotio, SiTailwindcss, SiTypescript, SiVercel, SiZod,
 } from "react-icons/si";
 import { FadeIn } from "@/components/ui/fade-in";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { SolarSystem } from "@/components/ui/solar-system";
 import { cn } from "@/lib/utils";
 
@@ -94,8 +95,10 @@ export function Skills() {
 
   return (
     <section id="skills" className="portfolio-section">
-      <FadeIn className="flex items-center justify-between">
-        <h2 className="section-title">Skills</h2>
+      <SectionHeading title="Skills" size="display" />
+
+      {/* Below the title, in the right corner the orbit leaves free. */}
+      <FadeIn className="flex justify-end lg:mt-6">
         <div
           role="group"
           aria-label="Skills view"
@@ -152,7 +155,7 @@ export function Skills() {
       </div>
 
       {view === "Orbit" && (
-        <div className="mt-8 hidden justify-center overflow-clip pb-3 lg:motion-safe:flex">
+        <div className="hidden justify-center overflow-clip pb-3 lg:motion-safe:flex">
           <SolarSystem orbits={orbits} className="md:h-[928px] [&_.animate-custom-billboard_svg]:size-4" />
         </div>
       )}

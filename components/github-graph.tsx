@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FadeIn } from "@/components/ui/fade-in";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { GITHUB_USERNAME } from "@/lib/data";
 import { QUERY_KEYS } from "@/lib/query-keys";
 
@@ -123,8 +124,8 @@ export function GitHubGraph() {
   if (loading) {
     return (
       <section className="portfolio-section" aria-busy="true" aria-label="Loading GitHub activity">
-        <Skeleton className="h-10 w-52" />
-        <Skeleton className="mt-3 h-6 w-full max-w-xl" />
+        <SectionHeading title="GitHub Activity" />
+        <Skeleton className="mx-auto mt-4 h-6 w-full max-w-xl" />
         <Skeleton className="mt-10 h-84 w-full rounded-2xl" />
       </section>
     );
@@ -133,7 +134,7 @@ export function GitHubGraph() {
   if (error || !data?.weeks?.length) {
     return (
       <section className="portfolio-section">
-        <h2 className="section-title">GitHub Activity</h2>
+        <SectionHeading title="GitHub Activity" />
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-5">
           <p className="text-muted-foreground">Contribution data is currently unavailable.</p>
           <a
@@ -151,12 +152,9 @@ export function GitHubGraph() {
 
   return (
     <section className="portfolio-section">
-      <FadeIn>
-        <h2 className="section-title">GitHub Activity</h2>
-        <p className="section-intro">
-          {data.totalContributions.toLocaleString()} contributions in the past year across open-source and personal projects.
-        </p>
-      </FadeIn>
+      <SectionHeading title="GitHub Activity">
+        {data.totalContributions.toLocaleString()} contributions in the past year across open-source and personal projects.
+      </SectionHeading>
 
       <FadeIn delay={100} className="mt-8 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-6 md:mt-10">
         <dl className="mb-4 grid grid-cols-[auto_auto_auto] justify-between gap-1 border-b border-border pb-5 sm:flex sm:justify-start sm:gap-12">

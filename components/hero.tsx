@@ -18,35 +18,16 @@ const headlines = [
 
 function Portrait() {
   return (
-    <div className="relative grid size-24 shrink-0 place-items-center md:size-52 lg:size-64">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 320 320"
-        className="pointer-events-none absolute w-[128%] overflow-visible text-season-ink"
-      >
-        <g fill="none" stroke="currentColor">
-          <circle cx="160" cy="160" r="108" opacity=".38" />
-          <circle cx="160" cy="160" r="128" opacity=".22" strokeDasharray="2 5" />
-          <circle cx="160" cy="160" r="152" opacity=".12" />
-          <ellipse cx="160" cy="160" rx="188" ry="56" opacity=".4" transform="rotate(-28 160 160)" />
-        </g>
-        <g fill="currentColor">
-          <circle cx="31" cy="80" r="3" />
-          <circle cx="282" cy="199" r="3" />
-          <circle cx="96" cy="271" r="2" />
-          <path d="M246 20Q246 34 260 34Q246 34 246 48Q246 34 232 34Q246 34 246 20M20 244Q20 254 30 254Q20 254 20 264Q20 254 10 254Q20 254 20 244" />
-        </g>
-      </svg>
-      <div className="relative size-3/4 overflow-hidden rounded-full bg-season-accent shadow-[0_0_90px_color-mix(in_srgb,var(--season-accent)_20%,transparent)]">
-        <Image
-          src={profilePhoto}
-          alt="Mehul Arora"
-          fill
-          sizes="(min-width: 1024px) 192px, (min-width: 768px) 156px, 72px"
-          preload
-          className="object-cover mix-blend-luminosity"
-        />
-      </div>
+    <div className="group relative size-24 shrink-0 overflow-hidden rounded-full bg-muted ring-1 ring-border ring-offset-4 ring-offset-background md:size-52 lg:size-64">
+      {/* Cropped to the face, which also leaves the neon rim in the file out of frame. */}
+      <Image
+        src={profilePhoto}
+        alt="Mehul Arora"
+        fill
+        sizes="(min-width: 1024px) 460px, (min-width: 768px) 375px, 175px"
+        preload
+        className="origin-[62%_38%] scale-[1.75] object-cover brightness-125 contrast-[0.95] grayscale transition-[filter,scale] duration-500 group-hover:scale-[1.68] group-hover:grayscale-0 motion-reduce:transition-none"
+      />
     </div>
   );
 }
