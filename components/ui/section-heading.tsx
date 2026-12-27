@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { Children, Fragment, useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { FadeIn } from "@/components/ui/fade-in";
+import { createTitleDust } from "@/components/ui/title-dust";
 import { cn } from "@/lib/utils";
 
 const DOTS_PER_SIDE = 280;
@@ -29,7 +31,7 @@ const createDots = () =>
     looseY: spread() * 90,
   }));
 
-/** Dust that streams in from both page edges and narrows to meet the title. */
+/** Dust that streams in from both page edges, narrows to meet the title and forms its letters. */
 function useHeadingDust() {
   const rowRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -43,9 +45,10 @@ function useHeadingDust() {
     if (!row || !title || !canvas || !context) return;
 
     const dots = createDots();
+    const titleDust = createTitleDust(title);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const pointer = { x: 0, y: 0, inside: false, strength: 0 };
-    let colors = { near: "", far: "" };
+    let colors = { near: "", far: "", solid: "" };
     let width = 0;
     let height = 0;
     let side = 0;
@@ -58,25 +61,30 @@ function useHeadingDust() {
     const measure = () => {
       width = row.offsetWidth;
       height = row.offsetHeight + BLEED * 2;
-      side = (width - title.offsetWidth) / 2 - TITLE_GAP;
+      side = (width - title.offsetWidth) / 2 - TITLE_GAP + parseFloat(getComputedStyle(title).paddingLeft);
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = width * ratio;
       canvas.height = height * ratio;
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      titleDust.measure(canvas);
     };
 
     const draw = (step: number) => {
       context.clearRect(0, 0, width, height);
-      if (side < MIN_SIDE) return;
-
       const still = reduced.matches;
       const middle = canvas.getBoundingClientRect().top + height / 2;
       const target = still ? 1 : Math.min(Math.max((window.innerHeight - middle) / (window.innerHeight * 0.32), 0), 1);
       gathered += still ? target - gathered : (target - gathered) * (1 - Math.exp(-step * 5));
       pointer.strength += ((pointer.inside && !still ? 1 : 0) - pointer.strength) * (1 - Math.exp(-step * 9));
       time += step;
+
+      titleDust.draw(context, {
+        step, time, gathered, pointer, colors, still,
+        arrived: middle < window.innerHeight * 0.82,
+      });
+      if (side < MIN_SIDE) return;
 
       const count = Math.min(DOTS_PER_SIDE, side * DOTS_PER_PIXEL);
       const loose = (1 - gathered) ** 2;
@@ -125,7 +133,7 @@ function useHeadingDust() {
     const update = () => {
       cancelAnimationFrame(frame);
       const style = getComputedStyle(canvas);
-      colors = { near: style.color, far: style.getPropertyValue("--muted-foreground") };
+      colors = { near: style.color, far: style.getPropertyValue("--muted-foreground"), solid: style.getPropertyValue("--foreground") };
       if (visible && !reduced.matches) {
         last = performance.now();
         frame = requestAnimationFrame(tick);
@@ -144,6 +152,8 @@ function useHeadingDust() {
     const handleLeave = () => { pointer.inside = false; };
 
     measure();
+    let active = true;
+    document.fonts.ready.then(() => { if (active) { measure(); update(); } });
     // The title is watched too: its width changes when the web font arrives.
     const resize = new ResizeObserver(() => { measure(); update(); });
     resize.observe(row);
@@ -158,6 +168,7 @@ function useHeadingDust() {
     row.addEventListener("pointerleave", handleLeave);
 
     return () => {
+      active = false;
       cancelAnimationFrame(frame);
       resize.disconnect();
       view.disconnect();
@@ -171,14 +182,45 @@ function useHeadingDust() {
   return { rowRef, titleRef, canvasRef };
 }
 
+type TextNode = string | number;
+
+/** Words settle one after another while the title above takes shape. */
+function Intro({ children, className }: { children: string; className?: string }) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.p
+      className={className}
+      initial={reduceMotion ? false : "hidden"}
+      whileInView="shown"
+      viewport={{ once: true, margin: "-40px" }}
+      variants={{ hidden: {}, shown: { transition: { delayChildren: 0.35, staggerChildren: 0.045 } } }}
+    >
+      {children.trim().split(/\s+/).map((word, index) => (
+        <Fragment key={index}>
+          {index > 0 && " "}
+          <motion.span
+            className="inline-block"
+            variants={{
+              hidden: { opacity: 0, y: 10 },
+              shown: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } },
+            }}
+          >
+            {word}
+          </motion.span>
+        </Fragment>
+      ))}
+    </motion.p>
+  );
+}
+
 export function SectionHeading({
   title,
   children,
   size = "default",
 }: {
   title: string;
-  /** Intro line under the title. */
-  children?: ReactNode;
+  /** Intro line under the title. Plain text only, as it is split into words. */
+  children?: TextNode | TextNode[];
   size?: "default" | "display";
 }) {
   const { rowRef, titleRef, canvasRef } = useHeadingDust();
@@ -194,17 +236,19 @@ export function SectionHeading({
         />
         <h2
           className={cn(
-            "relative font-semibold whitespace-nowrap",
+            "relative display-accent whitespace-nowrap",
             size === "display"
-              ? "text-[clamp(5rem,25vw,13rem)] leading-[0.95] tracking-[-0.045em]"
-              : "text-[clamp(2.25rem,11.5vw,6rem)] leading-[1.05] tracking-[-0.055em]"
+              ? "text-[clamp(6.5rem,34vw,15rem)] leading-[0.95]"
+              : "text-[clamp(3rem,15vw,7.5rem)] leading-[1.05]"
           )}
         >
-          <span ref={titleRef} className="inline-block">{title}</span>
+          <span ref={titleRef} className="-m-[0.12em] inline-block p-[0.12em]">{title}</span>
         </h2>
       </div>
       {children && (
-        <p className="section-intro mx-auto mt-4 lg:text-lg lg:leading-relaxed">{children}</p>
+        <Intro className="section-intro mx-auto mt-4 lg:text-lg lg:leading-relaxed">
+          {Children.toArray(children).join("")}
+        </Intro>
       )}
     </FadeIn>
   );
