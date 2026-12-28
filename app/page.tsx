@@ -18,11 +18,11 @@ export default function Home() {
       <main className="page-width relative">
         <Hero />
         <About />
-        <Timeline />
-        <Skills />
-        <GitHubGraph />
         <Projects />
+        <GitHubGraph />
+        <Skills />
         <Videos />
+        <Timeline />
         <Certificates />
         <Contact />
       </main>

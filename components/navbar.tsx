@@ -15,10 +15,10 @@ import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 const navLinks = [
   { label: "Home", href: "#home" },
   { label: "About", href: "#about" },
-  { label: "Timeline", href: "#timeline" },
-  { label: "Skills", href: "#skills" },
   { label: "Projects", href: "#projects" },
+  { label: "Skills", href: "#skills" },
   { label: "Videos", href: "#videos" },
+  { label: "Timeline", href: "#timeline" },
   { label: "Certificates", href: "#certificates" },
   { label: "Contact", href: "#contact" },
 ];
