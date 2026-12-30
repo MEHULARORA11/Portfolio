@@ -1,17 +1,28 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { PROFILE_ROLE } from "@/lib/profile";
+import { getSeason } from "@/features/providers/season/getSeason";
+import { SEASONS } from "@/features/providers/season/seasons";
+import { PROFILE_NAME, PROFILE_ROLE } from "@/lib/profile";
 
+// Rendered once per build, so the accent is the season at deploy time.
 export const dynamic = "force-static";
 
 const size = { width: 1200, height: 630 };
-
-const pfpPromise = readFile(join(process.cwd(), "public/pfp.jpg"));
+const PORTRAIT = 340;
 
 export async function GET() {
-  const pfpBuffer = await pfpPromise;
-  const pfpSrc = `data:image/jpeg;base64,${pfpBuffer.toString("base64")}`;
+  const [portrait, logo, geist, geistSemiBold, instrument] = await Promise.all([
+    readFile(join(process.cwd(), "public/pfp.jpg")),
+    readFile(join(process.cwd(), "public/apple-touch-icon.png")),
+    readFile(join(process.cwd(), "assets/fonts/Geist-Regular.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/Geist-SemiBold.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/InstrumentSerif-Italic.ttf")),
+  ]);
+  const { accent } = SEASONS[getSeason()];
+
+  // Same crop as the hero portrait: scale 1.75 around 62% 38%.
+  const photo = PORTRAIT * 1.75;
 
   return new ImageResponse(
     (
@@ -22,227 +33,132 @@ export async function GET() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#0a0a0a",
-          color: "#ededed",
-          padding: "56px 64px",
-          position: "relative",
-          overflow: "hidden",
+          backgroundColor: "#0a0b0e",
+          color: "#f4f5f7",
+          padding: "56px 72px",
+          fontFamily: "Geist",
         }}
       >
-        {/* Subtle radial glow */}
-        <div
-          style={{
-            position: "absolute",
-            top: "-180px",
-            right: "-120px",
-            width: "640px",
-            height: "640px",
-            borderRadius: "9999px",
-            background:
-              "radial-gradient(circle, rgba(217, 130, 43, 0.22) 0%, rgba(217, 130, 43, 0.04) 45%, transparent 70%)",
-            display: "flex",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-220px",
-            left: "-140px",
-            width: "560px",
-            height: "560px",
-            borderRadius: "9999px",
-            background:
-              "radial-gradient(circle, rgba(156, 201, 232, 0.14) 0%, rgba(156, 201, 232, 0.02) 45%, transparent 70%)",
-            display: "flex",
-          }}
-        />
-
-        {/* Top Bar */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            width: "100%",
+            fontSize: 26,
+            color: "#aaaeb8",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              padding: "10px 18px",
-              borderRadius: "9999px",
-              border: "1px solid #262626",
-              backgroundColor: "#111111",
-              fontSize: 17,
-              color: "#d4d4d4",
-              letterSpacing: "0.03em",
-            }}
-          >
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <img
+              src={`data:image/png;base64,${logo.toString("base64")}`}
+              alt=""
+              width={56}
+              height={56}
+              style={{ borderRadius: 12, marginRight: 18 }}
+            />
+            mehularora.dev
+          </div>
+          <div style={{ display: "flex", alignItems: "center" }}>
             <div
               style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "9999px",
-                backgroundColor: "#22c55e",
-                marginRight: "10px",
-                display: "flex",
+                width: 14,
+                height: 14,
+                borderRadius: 14,
+                backgroundColor: "#00d492",
+                marginRight: 14,
               }}
             />
-            AVAILABLE FOR WORK
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              fontSize: 22,
-              color: "#a3a3a3",
-              letterSpacing: "-0.01em",
-            }}
-          >
-            mehularora.dev
+            Available for work
           </div>
         </div>
 
-        {/* Center Content */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            width: "100%",
+            paddingBottom: 28,
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              maxWidth: "780px",
-            }}
-          >
+          <div style={{ display: "flex", flexDirection: "column", width: 660 }}>
             <div
               style={{
-                display: "flex",
-                fontSize: 22,
+                fontSize: 108,
                 fontWeight: 600,
-                color: "#d9822b",
-                letterSpacing: "0.01em",
-                marginBottom: "14px",
+                lineHeight: 1.05,
+                letterSpacing: "-0.055em",
+              }}
+            >
+              {PROFILE_NAME}
+            </div>
+            <div
+              style={{
+                fontFamily: "Instrument Serif",
+                fontStyle: "italic",
+                fontSize: 78,
+                lineHeight: 1.1,
+                letterSpacing: "-0.025em",
+                color: accent,
               }}
             >
               {PROFILE_ROLE}
             </div>
-
             <div
               style={{
-                display: "flex",
-                fontSize: 74,
-                fontWeight: 700,
-                letterSpacing: "-0.03em",
-                lineHeight: 1.05,
-                color: "#ffffff",
-                marginBottom: "22px",
+                marginTop: 30,
+                fontSize: 30,
+                lineHeight: 1.45,
+                letterSpacing: "-0.012em",
+                color: "#aaaeb8",
               }}
             >
-              Mehul Arora
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                fontSize: 28,
-                lineHeight: 1.4,
-                color: "#a3a3a3",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Building scalable backend systems, full-stack web apps, and
+              Production-grade web, mobile and AI apps, concurrent systems and
               AI-driven agents.
             </div>
           </div>
 
-          {/* Profile Avatar */}
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "212px",
-              height: "212px",
-              borderRadius: "9999px",
-              border: "3px solid rgba(217, 130, 43, 0.55)",
-              backgroundColor: "#141414",
-              overflow: "hidden",
-              flexShrink: 0,
+              padding: 6,
+              borderRadius: PORTRAIT,
+              border: "2px solid #272a31",
             }}
           >
-            <img
-              src={pfpSrc}
-              alt="Mehul Arora"
-              width={216}
-              height={216}
+            <div
               style={{
-                width: "216px",
-                height: "216px",
-                borderRadius: "9999px",
-                objectFit: "cover",
+                display: "flex",
+                position: "relative",
+                width: PORTRAIT,
+                height: PORTRAIT,
+                borderRadius: PORTRAIT,
+                overflow: "hidden",
               }}
-            />
-          </div>
-        </div>
-
-        {/* Bottom Bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            paddingTop: "24px",
-            borderTop: "1px solid #262626",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-            }}
-          >
-            {["Next.js", "TypeScript", "Node.js", "PostgreSQL", "AI Agents"].map(
-              (item) => (
-                <div
-                  key={item}
-                  style={{
-                    display: "flex",
-                    padding: "8px 16px",
-                    borderRadius: "9999px",
-                    backgroundColor: "#141414",
-                    border: "1px solid #262626",
-                    color: "#d4d4d4",
-                    fontSize: 18,
-                    marginRight: "12px",
-                  }}
-                >
-                  {item}
-                </div>
-              )
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              fontSize: 18,
-              color: "#737373",
-            }}
-          >
-            github.com/MEHULARORA11
+            >
+              <img
+                src={`data:image/jpeg;base64,${portrait.toString("base64")}`}
+                alt=""
+                width={photo}
+                height={photo}
+                style={{
+                  position: "absolute",
+                  left: (PORTRAIT - photo) * 0.62,
+                  top: (PORTRAIT - photo) * 0.38,
+                  filter: "brightness(1.5) grayscale(1)",
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
     ),
     {
       ...size,
+      fonts: [
+        { name: "Geist", data: geist, weight: 400, style: "normal" },
+        { name: "Geist", data: geistSemiBold, weight: 600, style: "normal" },
+        { name: "Instrument Serif", data: instrument, weight: 400, style: "italic" },
+      ],
     }
   );
 }
