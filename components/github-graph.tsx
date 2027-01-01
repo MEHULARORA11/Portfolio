@@ -9,30 +9,16 @@ import { FadeIn } from "@/components/ui/fade-in";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { GITHUB_USERNAME } from "@/lib/data";
 import { QUERY_KEYS } from "@/lib/query-keys";
+import type { ContributionDay, ContributionYear } from "@/lib/contributions";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const CELL_SIZE = 15;
+const CELL_SIZE = 13;
 const CELL_GAP = 3;
 const CELL_RADIUS = 3;
 const DAY_COL_WIDTH = 32;
-
-interface Day {
-  date: string;
-  count: number;
-  level: 0 | 1 | 2 | 3 | 4;
-  weekday: number;
-}
-
-interface Week {
-  days: Day[];
-}
-
-interface ContribData {
-  totalContributions: number;
-  weeks: Week[];
-}
+const REFRESH_INTERVAL = 10 * 60 * 1000;
 
 function getCellStyle(level: number): React.CSSProperties {
   switch (level) {
@@ -46,80 +32,74 @@ function getCellStyle(level: number): React.CSSProperties {
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString("en-US", {
-    weekday: "short", month: "short", day: "numeric",
+    weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
   });
 }
 
 export function GitHubGraph() {
-  const [tooltip, setTooltip] = useState<Day | null>(null);
+  const [tooltip, setTooltip] = useState<ContributionDay | null>(null);
+  // null follows the current year, so an open tab moves on by itself at New Year.
+  const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  const { data, isPending: loading, isError: error } = useQuery<ContribData>({
+  const { data: years, isPending: loading } = useQuery<ContributionYear[]>({
     queryKey: QUERY_KEYS.githubContributions,
     queryFn: async () => {
       const res = await fetch("/api/github-contributions");
       if (!res.ok) throw new Error("Failed to fetch");
       const d = await res.json();
-      if (d.error || !d.weeks) throw new Error("Invalid data");
-      return d;
+      if (d.error || !d.years?.length) throw new Error("Invalid data");
+      return d.years;
     },
+    refetchInterval: REFRESH_INTERVAL,
   });
 
-  // Auto-scroll to the rightmost edge when data finishes loading
+  const data = years?.find(({ year }) => year === selectedYear) ?? years?.[0];
+  const shownYear = data?.year;
+  const isCurrentYear = data === years?.[0];
+
+  // Days that have happened, oldest first.
+  const pastDays = useMemo(
+    () => data?.weeks.flatMap((week) => week.days).filter((day) => !day.future) ?? [],
+    [data]
+  );
+  const currentWeekIdx = isCurrentYear
+    ? data?.weeks.findLastIndex((week) => !week.days[0].future) ?? 0
+    : 0;
+
+  // On narrow screens, bring this week into view. A finished year opens at January.
   useEffect(() => {
-    if (data && scrollContainerRef.current) {
-      // Small delay ensures the DOM has fully painted the flex items
-      setTimeout(() => {
-        if (scrollContainerRef.current) {
-          scrollContainerRef.current.scrollLeft = scrollContainerRef.current.scrollWidth;
-        }
-      }, 50);
-    }
-  }, [data]);
+    const container = scrollContainerRef.current;
+    if (!container || shownYear === undefined) return;
+    const weekX = DAY_COL_WIDTH + CELL_GAP + currentWeekIdx * (CELL_SIZE + CELL_GAP);
+    container.scrollLeft = weekX - container.clientWidth / 2;
+  }, [shownYear, currentWeekIdx]);
 
   const currentStreak = useMemo(() => {
-    if (!data?.weeks) return 0;
-    const allDays = data.weeks.flatMap((w) => w.days).reverse();
     let streak = 0;
-    for (const day of allDays) {
-      if (day.count > 0) streak++;
-      else break;
-    }
+    for (let i = pastDays.length - 1; i >= 0 && pastDays[i].count > 0; i--) streak++;
     return streak;
-  }, [data]);
+  }, [pastDays]);
 
   const bestStreak = useMemo(() => {
-    if (!data?.weeks) return 0;
-    const allDays = data.weeks.flatMap((w) => w.days);
     let best = 0, current = 0;
-    for (const day of allDays) {
+    for (const day of pastDays) {
       if (day.count > 0) { current++; if (current > best) best = current; }
       else current = 0;
     }
     return best;
-  }, [data]);
+  }, [pastDays]);
 
-  const monthHeaders = useMemo(() => {
-    const headers: { weekIdx: number; monthName: string }[] = [];
-    let lastMonth = -1;
-    data?.weeks?.forEach((week, weekIdx) => {
-      const firstDay = week.days?.[0];
-      if (firstDay?.date) {
-        const monthIdx = new Date(firstDay.date).getMonth();
-        if (monthIdx !== lastMonth) {
-          headers.push({ weekIdx, monthName: MONTH_NAMES[monthIdx] });
-          lastMonth = monthIdx;
-        }
-      }
-    });
-    // Remove the first header if it matches the last header's month (the 1-year wrap around bug)
-    if (headers.length > 1 && headers[0].monthName === headers[headers.length - 1].monthName) {
-      headers.shift();
-    }
-
-    return headers;
-  }, [data]);
+  // Each month is labelled above the week that holds its 1st.
+  const monthHeaders = useMemo(
+    () =>
+      data?.weeks.map((week) => {
+        const first = week.days.find((day) => day.date.endsWith("-01"));
+        return first ? MONTH_NAMES[Number(first.date.slice(5, 7)) - 1] : "";
+      }) ?? [],
+    [data]
+  );
 
   if (loading) {
     return (
@@ -131,7 +111,7 @@ export function GitHubGraph() {
     );
   }
 
-  if (error || !data?.weeks?.length) {
+  if (!years || !data) {
     return (
       <section className="portfolio-section">
         <SectionHeading title="GitHub Activity" />
@@ -153,14 +133,16 @@ export function GitHubGraph() {
   return (
     <section className="portfolio-section">
       <SectionHeading title="GitHub Activity">
-        {data.totalContributions.toLocaleString()} contributions in the past year across open-source and personal projects.
+        {data.totalContributions.toLocaleString()} contributions in {data.year} across open-source and personal projects.
       </SectionHeading>
 
       <FadeIn delay={100} className="mt-8 overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-6 md:mt-10">
         <dl className="mb-4 grid grid-cols-[auto_auto_auto] justify-between gap-1 border-b border-border pb-5 sm:flex sm:justify-start sm:gap-12">
           {[
             ["Contributions", data.totalContributions.toLocaleString()],
-            ["Current streak", currentStreak],
+            isCurrentYear
+              ? ["Current streak", currentStreak]
+              : ["Active days", pastDays.filter((day) => day.count > 0).length],
             ["Best streak", bestStreak],
           ].map(([label, value]) => (
             <div key={label} className="flex flex-col-reverse justify-end gap-1">
@@ -193,91 +175,114 @@ export function GitHubGraph() {
           )}
         </div>
 
-        {/* Grid */}
-        <div
-          ref={scrollContainerRef}
-          role="region"
-          aria-label="Daily GitHub contributions over the past year"
-          tabIndex={0}
-          className="w-full overflow-x-auto rounded-sm pb-3 motion-safe:scroll-smooth"
-        >
-          <div className="flex justify-start">
-            <div>
-              {/* Month labels */}
-              <div className="flex mb-1" style={{ paddingLeft: DAY_COL_WIDTH + CELL_GAP }}>
-                {data.weeks.map((_, weekIdx) => {
-                  const header = monthHeaders.find((h) => h.weekIdx === weekIdx);
-                  return (
+        <div className="flex flex-col-reverse gap-4 sm:flex-row sm:gap-5">
+          {/* Grid */}
+          <div
+            ref={scrollContainerRef}
+            role="region"
+            aria-label={`Daily GitHub contributions in ${data.year}`}
+            tabIndex={0}
+            className="relative min-w-0 flex-1 overflow-x-auto rounded-sm pb-3"
+          >
+            <div className="flex justify-start">
+              <div>
+                {/* Month labels */}
+                <div className="flex mb-1" style={{ paddingLeft: DAY_COL_WIDTH + CELL_GAP }}>
+                  {monthHeaders.map((monthName, weekIdx) => (
                     <div
                       key={weekIdx}
                       style={{ width: CELL_SIZE, marginRight: CELL_GAP, flexShrink: 0 }}
                       className="text-[11px] font-mono text-muted-foreground overflow-visible whitespace-nowrap"
                     >
-                      {header ? header.monthName : ""}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Day labels + weeks */}
-              <div className="flex items-start" style={{ gap: CELL_GAP }}>
-                {/* Weekday labels */}
-                <div
-                  className="sticky left-0 z-10 flex shrink-0 flex-col bg-card"
-                  style={{ gap: CELL_GAP, paddingTop: 1, width: DAY_COL_WIDTH }}
-                >
-                  {WEEKDAY_SHORT.map((label, idx) => (
-                    <div
-                      key={label}
-                      className="font-mono text-[11px] text-muted-foreground flex items-center justify-end"
-                      style={{ height: CELL_SIZE, paddingRight: 4, opacity: idx % 2 === 1 ? 1 : 0 }}
-                    >
-                      {label}
+                      {monthName}
                     </div>
                   ))}
                 </div>
 
-                {/* Week columns */}
-                {data.weeks.map((week, weekIdx) => (
-                  <motion.div
-                    key={weekIdx}
-                    className="flex flex-col"
-                    style={{ gap: CELL_GAP }}
-                    initial={shouldReduceMotion ? false : { opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    transition={{
-                      duration: 0.3,
-                      delay: shouldReduceMotion ? 0 : Math.min(weekIdx * 0.006, 0.3),
-                    }}
+                {/* Day labels + weeks */}
+                <div className="flex items-start" style={{ gap: CELL_GAP }}>
+                  {/* Weekday labels */}
+                  <div
+                    className="sticky left-0 z-10 flex shrink-0 flex-col bg-card"
+                    style={{ gap: CELL_GAP, paddingTop: 1, width: DAY_COL_WIDTH }}
                   >
-                    {week.days.map((day) => (
+                    {WEEKDAY_SHORT.map((label, idx) => (
                       <div
-                        key={day.date}
-                        style={{
-                          ...getCellStyle(day.level),
-                          width: CELL_SIZE,
-                          height: CELL_SIZE,
-                          borderRadius: CELL_RADIUS,
-                          cursor: "pointer",
-                          flexShrink: 0,
-                          transition: "transform 0.1s ease",
-                        }}
-                        onClick={() => setTooltip(day)}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget as HTMLDivElement).style.transform = "scale(1.4)";
-                          setTooltip(day);
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLDivElement).style.transform = "scale(1)";
-                          setTooltip(null);
-                        }}
-                      />
+                        key={label}
+                        className="font-mono text-[11px] text-muted-foreground flex items-center justify-end"
+                        style={{ height: CELL_SIZE, paddingRight: 4, opacity: idx % 2 === 1 ? 1 : 0 }}
+                      >
+                        {label}
+                      </div>
                     ))}
-                  </motion.div>
-                ))}
+                  </div>
+
+                  {/* Week columns */}
+                  {data.weeks.map((week, weekIdx) => (
+                    <motion.div
+                      key={`${data.year}-${weekIdx}`}
+                      className="flex flex-col"
+                      // A year rarely starts on a Sunday: push its first week down to the right weekday.
+                      style={{ gap: CELL_GAP, paddingTop: 1 + week.days[0].weekday * (CELL_SIZE + CELL_GAP) }}
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
+                      whileInView={{ opacity: 1 }}
+                      viewport={{ once: true }}
+                      transition={{
+                        duration: 0.3,
+                        delay: shouldReduceMotion ? 0 : Math.min(weekIdx * 0.006, 0.3),
+                      }}
+                    >
+                      {week.days.map((day) => day.future ? (
+                        <div
+                          key={day.date}
+                          style={{ ...getCellStyle(0), width: CELL_SIZE, height: CELL_SIZE, borderRadius: CELL_RADIUS }}
+                        />
+                      ) : (
+                        <div
+                          key={day.date}
+                          style={{
+                            ...getCellStyle(day.level),
+                            width: CELL_SIZE,
+                            height: CELL_SIZE,
+                            borderRadius: CELL_RADIUS,
+                            cursor: "pointer",
+                            flexShrink: 0,
+                            transition: "transform 0.1s ease",
+                          }}
+                          onClick={() => setTooltip(day)}
+                          onMouseEnter={(e) => {
+                            (e.currentTarget as HTMLDivElement).style.transform = "scale(1.4)";
+                            setTooltip(day);
+                          }}
+                          onMouseLeave={(e) => {
+                            (e.currentTarget as HTMLDivElement).style.transform = "scale(1)";
+                            setTooltip(null);
+                          }}
+                        />
+                      ))}
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </div>
+          </div>
+
+          {/* Years */}
+          <div role="group" aria-label="Contribution year" className="flex shrink-0 gap-1 sm:w-16 sm:flex-col">
+            {years.map(({ year }, index) => (
+              <button
+                key={year}
+                type="button"
+                aria-pressed={year === data.year}
+                onClick={() => {
+                  setSelectedYear(index === 0 ? null : year);
+                  setTooltip(null);
+                }}
+                className="inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm font-medium tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+              >
+                {year}
+              </button>
+            ))}
           </div>
         </div>
 

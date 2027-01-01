@@ -1,129 +1,132 @@
 import { NextResponse } from "next/server";
 import { redis } from "@/lib/backend/redis";
+import {
+  buildContributionYears,
+  getVisibleYears,
+  getYearRange,
+  type DayCounts,
+} from "@/lib/contributions";
 
-const getContributionLevel = (count: number) => {
-  if (count <= 0) return 0;
-  if (count <= 2) return 1;
-  if (count <= 5) return 2;
-  if (count <= 9) return 3;
-  return 4;
-};
+const NO_STORE = { "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate" };
+
+const QUERY = `
+  query($username: String!, $from: DateTime!, $to: DateTime!, $previousFrom: DateTime!, $previousTo: DateTime!) {
+    user(login: $username) {
+      current: contributionsCollection(from: $from, to: $to) { ...Calendar }
+      previous: contributionsCollection(from: $previousFrom, to: $previousTo) { ...Calendar }
+    }
+  }
+  fragment Calendar on ContributionsCollection {
+    contributionCalendar {
+      weeks {
+        contributionDays {
+          date
+          contributionCount
+        }
+      }
+    }
+  }
+`;
+
+interface Collection {
+  contributionCalendar: {
+    weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
+  };
+}
+
+interface GitHubResponse {
+  data?: { user?: { current: Collection; previous: Collection } | null };
+  errors?: { message: string }[];
+}
+
+const getMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+async function fetchDayCounts(username: string, token: string): Promise<DayCounts> {
+  const [currentYear, previousYear] = getVisibleYears();
+  const current = getYearRange(currentYear);
+  const previous = getYearRange(previousYear);
+
+  const response = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "Portfolio-App",
+    },
+    body: JSON.stringify({
+      query: QUERY,
+      variables: {
+        username,
+        from: current.from,
+        to: current.to,
+        previousFrom: previous.from,
+        previousTo: previous.to,
+      },
+    }),
+  });
+
+  if (!response.ok) throw new Error(`GitHub API returned HTTP ${response.status}`);
+
+  const result: GitHubResponse = await response.json();
+  const user = result.data?.user;
+  if (result.errors || !user) {
+    throw new Error(result.errors?.[0]?.message || "Invalid data returned from GitHub API");
+  }
+
+  const counts: DayCounts = {};
+  // The ranges can share the day around New Year, so keep each day only from its own year.
+  for (const [year, collection] of [[currentYear, user.current], [previousYear, user.previous]] as const) {
+    for (const week of collection.contributionCalendar.weeks) {
+      for (const day of week.contributionDays) {
+        if (day.contributionCount > 0 && day.date.startsWith(`${year}-`)) {
+          counts[day.date] = day.contributionCount;
+        }
+      }
+    }
+  }
+  return counts;
+}
 
 export async function GET() {
-  const username = process.env.GITHUB_USERNAME || 'MEHULARORA11';
+  const username = process.env.GITHUB_USERNAME || "MEHULARORA11";
   const token = process.env.GITHUB_TOKEN;
-  const cacheKey = `github:contributions:${username}`;
-  const fallbackCacheKey = `github:contributions:${username}:fallback`;
+  // Only day counts are stored. The calendars are built from today's date on
+  // every request, so neither cache can hold on to last year's graph.
+  const cacheKey = `github:contributions:${username}:days`;
+  const fallbackCacheKey = `${cacheKey}:fallback`;
 
-  try {
-    const cached = await redis.get(cacheKey);
-    if (cached) {
-      return NextResponse.json(JSON.parse(cached), {
-        headers: {
-          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
-        }
-      });
-    }
-  } catch (err: any) {
-    console.error("Redis error checking GitHub contribution cache:", err.message);
-  }
-
-  const getFallbackData = async () => {
+  const readCache = async (key: string): Promise<DayCounts | null> => {
     try {
-      const storedFallback = await redis.get(fallbackCacheKey);
-      if (storedFallback) return JSON.parse(storedFallback);
-    } catch (e: any) {
-      console.error("Redis error reading fallback cache:", e.message);
+      const stored = await redis.get(key);
+      return stored ? JSON.parse(stored) : null;
+    } catch (error) {
+      console.error("Redis error reading GitHub contributions:", getMessage(error));
+      return null;
     }
-    return null;
   };
 
-  if (!token) {
-    const fallback = await getFallbackData();
-    if (fallback) return NextResponse.json(fallback);
-    return NextResponse.json({
-      error: true,
-      message: "GITHUB_TOKEN environment variable is not configured."
-    }, { status: 500 });
-  }
+  const respond = (counts: DayCounts) =>
+    NextResponse.json({ years: buildContributionYears(counts) }, { headers: NO_STORE });
+
+  const cached = await readCache(cacheKey);
+  if (cached) return respond(cached);
 
   try {
-    const query = `
-      query($username: String!) {
-        user(login: $username) {
-          contributionsCollection {
-            contributionCalendar {
-              totalContributions
-              weeks {
-                contributionDays {
-                  date
-                  contributionCount
-                  weekday
-                }
-              }
-            }
-          }
-        }
-      }
-    `;
-
-    const response = await fetch('https://api.github.com/graphql', {
-      method: 'POST',
-      headers: {
-        'Authorization': `bearer ${token}`,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Portfolio-App'
-      },
-      body: JSON.stringify({ query, variables: { username } })
-    });
-
-    if (!response.ok) {
-      throw new Error(`GitHub API returned HTTP ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (result.errors || !result.data?.user?.contributionsCollection?.contributionCalendar) {
-      throw new Error(result.errors?.[0]?.message || 'Invalid data returned from GitHub API');
-    }
-
-    const calendar = result.data.user.contributionsCollection.contributionCalendar;
-
-    const shapedData = {
-      totalContributions: calendar.totalContributions,
-      weeks: calendar.weeks.map((week: any) => ({
-        days: week.contributionDays.map((day: any) => ({
-          date: day.date,
-          count: day.contributionCount,
-          weekday: day.weekday,
-          level: getContributionLevel(day.contributionCount)
-        }))
-      }))
-    };
+    if (!token) throw new Error("GITHUB_TOKEN environment variable is not configured.");
+    const counts = await fetchDayCounts(username, token);
 
     try {
-      await redis.set(cacheKey, JSON.stringify(shapedData), 'EX', 30);
-      await redis.set(fallbackCacheKey, JSON.stringify(shapedData));
-    } catch (redisErr: any) {
-      console.error("Redis set error for GitHub contributions:", redisErr.message);
+      await redis.set(cacheKey, JSON.stringify(counts), "EX", 30);
+      await redis.set(fallbackCacheKey, JSON.stringify(counts));
+    } catch (error) {
+      console.error("Redis set error for GitHub contributions:", getMessage(error));
     }
 
-    return NextResponse.json(shapedData, {
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate'
-      }
-    });
-  } catch (err: any) {
-    console.error("GitHub contributions fetch error:", err.message);
-    const fallback = await getFallbackData();
-    if (fallback) {
-      return NextResponse.json(fallback, {
-        headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' }
-      });
-    }
-    return NextResponse.json({
-      error: true,
-      message: err.message || "Failed to fetch contribution data"
-    }, { status: 500 });
+    return respond(counts);
+  } catch (error) {
+    console.error("GitHub contributions fetch error:", getMessage(error));
+    const fallback = await readCache(fallbackCacheKey);
+    if (fallback) return respond(fallback);
+    return NextResponse.json({ error: true, message: getMessage(error) }, { status: 500, headers: NO_STORE });
   }
 }
